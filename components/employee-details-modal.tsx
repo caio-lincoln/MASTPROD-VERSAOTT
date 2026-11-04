@@ -1,9 +1,11 @@
 "use client"
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { useEffect, useState } from "react"
+import { User, Briefcase, Phone, Layers } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { User, Mail, Phone, Briefcase, Building2, MapPin, Calendar, CreditCard, AlertCircle } from "lucide-react"
+import { Modal, DetailGrid, DetailItem, DetailSection, ModalNotice } from "@/components/ui/modal"
+import { StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
+import { db } from "@/lib/data-client"
 
 interface EmployeeDetailsModalProps {
   open: boolean
@@ -12,170 +14,101 @@ interface EmployeeDetailsModalProps {
   companyName: string
 }
 
+interface Vinculo {
+  matricula: string | null
+  cod_categoria: string | null
+  cargo: string | null
+  data_admissao: string | null
+  data_desligamento: string | null
+  status: string
+}
+
+const fmtData = (d: string | null | undefined) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : null)
+const fmtCpf = (cpf: string) => {
+  const d = String(cpf || "").replace(/\D/g, "")
+  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : cpf
+}
+
 export function EmployeeDetailsModal({ open, onOpenChange, employee, companyName }: EmployeeDetailsModalProps) {
+  const [vinculos, setVinculos] = useState<Vinculo[]>([])
+
+  useEffect(() => {
+    setVinculos([])
+    if (!open || !employee?.id) return
+    db.from("funcionario_vinculos")
+      .select("matricula, cod_categoria, cargo, data_admissao, data_desligamento, status")
+      .eq("funcionario_id", employee.id)
+      .order("data_admissao", { ascending: false })
+      .then(({ data }) => setVinculos((data || []) as Vinculo[]))
+  }, [open, employee?.id])
+
   if (!employee) return null
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("pt-BR")
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Ativo":
-        return "bg-success/10 text-success border-success/30"
-      case "Férias":
-        return "bg-warning/10 text-warning border-warning/30"
-      case "Cancelado":
-        return "bg-destructive/10 text-destructive border-destructive/30"
-      default:
-        return "bg-muted text-muted-foreground border-border"
-    }
-  }
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto w-[95vw] sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <div className="flex items-start justify-between">
-            <div>
-              <DialogTitle className="text-2xl font-bold mb-2">{employee.name}</DialogTitle>
-              <DialogDescription className="text-muted-foreground">Informações completas do funcionário</DialogDescription>
-            </div>
-            <Badge className={getStatusColor(employee.status)}>{employee.status}</Badge>
-          </div>
-        </DialogHeader>
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      icon={User}
+      title={employee.name}
+      description={companyName}
+      aside={<StatusBadge status={employee.status} />}
+      footer={<Button onClick={() => onOpenChange(false)}>Fechar</Button>}
+    >
+      <div className="space-y-6">
+        <DetailSection title="Dados pessoais" icon={User}>
+          <DetailGrid>
+            <DetailItem label="CPF" value={fmtCpf(employee.cpf)} mono />
+            <DetailItem label="Nascimento" value={fmtData(employee.birthDate)} mono />
+          </DetailGrid>
+        </DetailSection>
 
-        <div className="space-y-6 mt-4">
-          {/* Informações Pessoais */}
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-primary border-b border-border pb-2 flex items-center gap-2">
-              <User className="w-5 h-5" />
-              Informações Pessoais
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <CreditCard className="w-4 h-4" />
-                  <span>CPF</span>
-                </div>
-                <p className="text-foreground font-medium">{employee.cpf}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Calendar className="w-4 h-4" />
-                  <span>Data de Nascimento</span>
-                </div>
-                <p className="text-foreground font-medium">{formatDate(employee.birthDate)}</p>
-              </div>
-            </div>
-          </div>
+        <DetailSection title="Trabalho" icon={Briefcase}>
+          <DetailGrid>
+            <DetailItem label="Matrícula principal" value={employee.matricula} mono />
+            <DetailItem label="Admissão" value={fmtData(employee.admission)} mono />
+            <DetailItem label="Cargo" value={employee.position} />
+            <DetailItem label="Setor" value={employee.department} />
+          </DetailGrid>
+        </DetailSection>
 
-          {/* Contato */}
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-primary border-b border-border pb-2 flex items-center gap-2">
-              <Mail className="w-5 h-5" />
-              Contato
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Mail className="w-4 h-4" />
-                  <span>Email</span>
-                </div>
-                <p className="text-foreground font-medium break-words">{employee.email}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Phone className="w-4 h-4" />
-                  <span>Telefone</span>
-                </div>
-                <p className="text-foreground font-medium">{employee.phone}</p>
-              </div>
-            </div>
-          </div>
+        {vinculos.length > 0 && (
+          <DetailSection title={`Vínculos no eSocial (${vinculos.length})`} icon={Layers}>
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              {vinculos.map((v, i) => (
+                <li key={`${v.matricula}-${i}`} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">
+                      Matrícula {v.matricula ?? "—"}
+                      {v.cod_categoria && <span className="text-muted-foreground font-normal"> · categoria {v.cod_categoria}</span>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {v.cargo ?? "Cargo não informado"}
+                      {v.data_admissao && ` · admitido em ${fmtData(v.data_admissao)}`}
+                      {v.data_desligamento && ` · desligado em ${fmtData(v.data_desligamento)}`}
+                    </p>
+                  </div>
+                  <StatusBadge status={v.status === "ativo" ? "Ativo" : "Inativo"} />
+                </li>
+              ))}
+            </ul>
+          </DetailSection>
+        )}
 
-          {/* Informações Profissionais */}
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-primary border-b border-border pb-2 flex items-center gap-2">
-              <Briefcase className="w-5 h-5" />
-              Informações Profissionais
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Building2 className="w-4 h-4" />
-                  <span>Empresa</span>
-                </div>
-                <p className="text-foreground font-medium">{companyName}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Briefcase className="w-4 h-4" />
-                  <span>Cargo</span>
-                </div>
-                <p className="text-foreground font-medium">{employee.position}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Briefcase className="w-4 h-4" />
-                  <span>Departamento</span>
-                </div>
-                <p className="text-foreground font-medium">{employee.department}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <Calendar className="w-4 h-4" />
-                  <span>Data de Admissão</span>
-                </div>
-                <p className="text-foreground font-medium">{formatDate(employee.admission)}</p>
-              </div>
-            </div>
-          </div>
+        <DetailSection title="Contato e endereço" icon={Phone}>
+          <DetailGrid>
+            <DetailItem label="E-mail" value={employee.email} />
+            <DetailItem label="Telefone" value={employee.phone} />
+            <DetailItem label="Endereço" value={employee.address} full />
+          </DetailGrid>
+        </DetailSection>
 
-          {/* Endereço */}
-          <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-primary border-b border-border pb-2 flex items-center gap-2">
-              <MapPin className="w-5 h-5" />
-              Endereço
-            </h3>
-            <div className="grid grid-cols-1 gap-4">
-              <div className="p-3 rounded-lg bg-card border border-border">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm mb-1">
-                  <MapPin className="w-4 h-4" />
-                  <span>Endereço Completo</span>
-                </div>
-                <p className="text-foreground font-medium">
-                  {employee.address}, {employee.city} - {employee.state}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Cancelamento */}
-          {employee.status === "Cancelado" && employee.cancelReason && (
-            <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
-              <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-destructive mt-0.5" />
-                <div>
-                  <h4 className="text-destructive font-semibold mb-1">Funcionário Cancelado</h4>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    <span className="font-medium">Motivo:</span> {employee.cancelReason}
-                  </p>
-                  {employee.cancelDate && (
-                    <p className="text-muted-foreground text-xs">Cancelado em: {formatDate(employee.cancelDate)}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end pt-4 border-t border-border">
-          <Button onClick={() => onOpenChange(false)} className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            Fechar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        {employee.status === "Cancelado" && employee.cancelReason && (
+          <ModalNotice tone="danger" title="Funcionário inativado">
+            {employee.cancelReason}
+          </ModalNotice>
+        )}
+      </div>
+    </Modal>
   )
 }

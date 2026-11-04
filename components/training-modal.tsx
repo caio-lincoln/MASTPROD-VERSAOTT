@@ -1,8 +1,8 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 import { useState, useMemo, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -101,14 +101,10 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="bg-background border-border text-foreground max-w-4xl max-h-[90vh] overflow-hidden flex flex-col sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold">Novo Treinamento</DialogTitle>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onClose} size="xl" title={<>Novo Treinamento</>}>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4 flex-1 overflow-hidden flex flex-col">
-          <ScrollArea className="flex-1 pr-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
             <div className="space-y-4">
               {/* Informações Básicas */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -294,10 +290,10 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
 
           {/* Botões de ação */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button
               type="button"
               variant="outline"
@@ -315,7 +311,6 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

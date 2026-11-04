@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { MODAL_RESPONSIVO } from "@/components/ui/modal"
 import { ShieldCheck, ShieldAlert, ShieldX, Upload, KeyRound, Server, FileCode2, Building2 } from "lucide-react"
 import { toast } from "sonner"
 import { DashboardHeader } from "@/app/dashboard/esocial/components/visual-components"
@@ -250,7 +251,7 @@ function CertificadoDialog({ empresa, onClose, onSaved }: { empresa: Empresa | n
 
   return (
     <Dialog open={!!empresa} onOpenChange={(o) => !o && !enviando && onClose()}>
-      <DialogContent>
+      <DialogContent className={MODAL_RESPONSIVO}>
         <DialogHeader>
           <DialogTitle>Certificado digital</DialogTitle>
           <DialogDescription>{empresa?.razao_social}</DialogDescription>

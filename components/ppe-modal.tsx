@@ -1,7 +1,7 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -126,14 +126,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle>{editingPPE ? "Editar EPI" : "Novo EPI"}</DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            {editingPPE ? "Atualize as informações do EPI" : "Preencha os dados para cadastrar um novo EPI"}
-          </DialogDescription>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={editingPPE ? "Editar EPI" : "Novo EPI"} description={<>{editingPPE ? "Atualize as informações do EPI" : "Preencha os dados para cadastrar um novo EPI"}</>}>
 
         <div className="space-y-6 py-4">
           {/* Empresa */}
@@ -334,7 +327,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border">
+        <div className={RODAPE_FORM}>
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
@@ -349,7 +342,6 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
             {editingPPE ? "Atualizar" : "Cadastrar"} EPI
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

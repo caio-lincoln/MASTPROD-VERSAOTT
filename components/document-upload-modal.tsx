@@ -1,9 +1,9 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 
 import { useState } from "react"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -110,14 +110,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-card border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle>Upload de Documento</DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            Adicione um novo documento à biblioteca digital
-          </DialogDescription>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={<>Upload de Documento</>} description={<>Adicione um novo documento à biblioteca digital</>}>
         
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           {/* Seleção de Arquivo */}
@@ -274,7 +267,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
           </div>
 
           {/* Botões */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button
               type="button"
               variant="outline"
@@ -303,7 +296,6 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

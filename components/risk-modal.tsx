@@ -1,8 +1,8 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -89,14 +89,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Novo Risco Ocupacional" : "Editar Risco Ocupacional"}</DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            Preencha as informações detalhadas sobre o risco identificado
-          </DialogDescription>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={mode === "create" ? "Novo Risco Ocupacional" : "Editar Risco Ocupacional"} description={<>Preencha as informações detalhadas sobre o risco identificado</>}>
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Seção: Informações Básicas */}
           <div className="space-y-4">
@@ -314,7 +307,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button
               type="button"
               variant="outline"
@@ -331,7 +324,6 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

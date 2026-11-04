@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { MODAL_RESPONSIVO } from "@/components/ui/modal"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -164,7 +165,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && fechar()}>
-      <DialogContent className="bg-background border-border text-foreground w-[calc(100vw-2rem)] max-w-5xl sm:max-w-5xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className={`bg-background w-[calc(100vw-2rem)] max-w-5xl sm:max-w-5xl max-h-[90dvh] overflow-y-auto overflow-x-hidden ${MODAL_RESPONSIVO}`}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Layers className="w-5 h-5 text-primary" />
@@ -344,7 +345,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
           )}
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border">
+        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-6 px-6 py-4 bg-card border-t border-border flex flex-col-reverse sm:flex-row sm:justify-end gap-2 [&>*]:w-full sm:[&>*]:w-auto">
           <Button type="button" variant="outline" onClick={fechar} disabled={gerando}>
             Fechar
           </Button>

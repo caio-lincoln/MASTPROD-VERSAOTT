@@ -1,9 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
-import { Building2, MapPin, Phone, Users, Shield, FileText } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import Link from "next/link"
+import { Building2, MapPin, Phone, KeyRound, FileText } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Modal, DetailGrid, DetailItem, DetailSection, DetailText, ModalNotice } from "@/components/ui/modal"
+import { StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
 import type { Certificate } from "@/lib/esocial/events/types"
 import { getDefaultCompanyCertificate } from "@/lib/esocial/events/repository"
 
@@ -13,226 +15,101 @@ interface CompanyDetailsModalProps {
   company: any
 }
 
+const fmt = (v: string | null | undefined) => {
+  if (!v) return null
+  const d = new Date(v)
+  return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString("pt-BR")
+}
+
 export function CompanyDetailsModal({ open, onOpenChange, company }: CompanyDetailsModalProps) {
-  const [defaultCertificate, setDefaultCertificate] = useState<Certificate | null>(null)
-  const [certificateLoading, setCertificateLoading] = useState(false)
-  const [certificateError, setCertificateError] = useState<string | null>(null)
+  const [cert, setCert] = useState<Certificate | null>(null)
+  const [certCarregando, setCertCarregando] = useState(false)
 
   useEffect(() => {
-    if (!open || !company?.id) {
-      setDefaultCertificate(null)
-      setCertificateError(null)
-      return
-    }
-
-    const load = async () => {
-      setCertificateLoading(true)
-      setCertificateError(null)
-      try {
-        const cert = await getDefaultCompanyCertificate(company.id as string)
-        setDefaultCertificate(cert)
-      } catch (error: any) {
-        setCertificateError(error.message || "Erro ao carregar certificado da empresa.")
-      } finally {
-        setCertificateLoading(false)
-      }
-    }
-
-    load()
+    setCert(null)
+    if (!open || !company?.id) return
+    setCertCarregando(true)
+    getDefaultCompanyCertificate(company.id as string)
+      .then(setCert)
+      .catch(() => setCert(null))
+      .finally(() => setCertCarregando(false))
   }, [open, company?.id])
 
   if (!company) return null
 
-  const formatDate = (value: string | null) => {
-    if (!value) return "-"
-    const d = new Date(value)
-    if (Number.isNaN(d.getTime())) return "-"
-    return d.toLocaleDateString("pt-BR")
-  }
+  const vencido = cert?.valid_to ? new Date(cert.valid_to).getTime() < Date.now() : false
+  const endereco = [company.address, [company.city, company.state].filter(Boolean).join(" - ")].filter(Boolean).join(", ")
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-2xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            Detalhes da Empresa
-            {company.fromESocial && (
-              <Badge variant="outline" className="bg-info/10 text-info border-info/30">
-                <Shield className="w-3 h-3 mr-1" />
-                e-Social
-              </Badge>
-            )}
-          </DialogTitle>
-          <DialogDescription className="text-muted-foreground">Informações completas da empresa cadastrada</DialogDescription>
-        </DialogHeader>
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      icon={Building2}
+      tone="brand"
+      title={company.name}
+      description={`CNPJ ${company.cnpj}`}
+      aside={company.status ? <StatusBadge status={company.status} /> : null}
+      footer={<Button onClick={() => onOpenChange(false)}>Fechar</Button>}
+    >
+      <div className="space-y-6">
+        <DetailSection title="Identificação" icon={FileText}>
+          <DetailGrid>
+            <DetailItem label="Razão social" value={company.name} full />
+            <DetailItem label="CNPJ" value={company.cnpj} mono />
+            <DetailItem label="CNAE" value={company.cnae} mono />
+            <DetailItem label="Natureza jurídica" value={company.legalNature} />
+            <DetailItem label="Classificação tributária" value={company.taxClassification} />
+            <DetailItem label="Início da validade (S-1000)" value={fmt(company.validityStartDate)} />
+            <DetailItem label="Funcionários" value={company.employees} mono />
+          </DetailGrid>
+          {company.activityDescription && <DetailText>{company.activityDescription}</DetailText>}
+        </DetailSection>
 
-        <div className="space-y-6">
-          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-3">
-              <Building2 className="w-4 h-4" />
-              Informações Básicas
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Razão Social</p>
-                <p className="text-sm text-foreground font-medium">{company.name}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">CNPJ</p>
-                <p className="text-sm text-foreground font-medium">{company.cnpj}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">CNAE</p>
-                <p className="text-sm text-foreground font-medium">{company.cnae}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Status</p>
-                <Badge className="bg-primary/10 text-primary border-primary/30">{company.status}</Badge>
-              </div>
-
-              <div className="md:col-span-2">
-                <p className="text-xs text-muted-foreground mb-1">Atividade Principal</p>
-                <p className="text-sm text-foreground">{company.activityDescription}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-3">
-              <FileText className="w-4 h-4" />
-              Dados Fiscais
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Natureza Jurídica</p>
-                <p className="text-sm text-foreground font-medium">{company.legalNature || "-"}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Classificação Tributária</p>
-                <p className="text-sm text-foreground font-medium">{company.taxClassification || "-"}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Início da Validade</p>
-                <p className="text-sm text-foreground font-medium">{company.validityStartDate || "-"}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-3">
-              <Shield className="w-4 h-4" />
-              Certificado Digital
-            </h3>
-
-            {certificateLoading && (
-              <p className="text-xs text-muted-foreground">Carregando informações do certificado...</p>
-            )}
-
-            {!certificateLoading && certificateError && (
-              <p className="text-xs text-destructive">{certificateError}</p>
-            )}
-
-            {!certificateLoading && !certificateError && !defaultCertificate && (
-              <p className="text-xs text-muted-foreground">Nenhum certificado padrão cadastrado para esta empresa.</p>
-            )}
-
-            {!certificateLoading && !certificateError && defaultCertificate && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Nome do Certificado</p>
-                  <p className="text-sm text-foreground font-medium">{defaultCertificate.name}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Validade</p>
-                  <p className="text-sm text-foreground font-medium">
-                    {defaultCertificate.valid_from && defaultCertificate.valid_to
-                      ? `${formatDate(defaultCertificate.valid_from)} até ${formatDate(defaultCertificate.valid_to)}`
-                      : "-"}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-3">
-              <MapPin className="w-4 h-4" />
-              Localização
-            </h3>
-
-            <div className="space-y-2">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Endereço</p>
-                <p className="text-sm text-foreground">{company.address}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Cidade</p>
-                  <p className="text-sm text-foreground">{company.city}</p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Estado</p>
-                  <p className="text-sm text-foreground">{company.state}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-3">
-              <Phone className="w-4 h-4" />
-              Contato
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Telefone</p>
-                <p className="text-sm text-foreground">{company.phone}</p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">E-mail</p>
-                <p className="text-sm text-foreground break-all">{company.email}</p>
-              </div>
-
-              <div className="md:col-span-2">
-                <p className="text-xs text-muted-foreground mb-1">Responsável</p>
-                <p className="text-sm text-foreground">{company.responsible}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
-            <h3 className="text-sm font-semibold text-primary flex items-center gap-2 mb-3">
-              <Users className="w-4 h-4" />
-              Estatísticas
-            </h3>
-
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Funcionários Cadastrados</p>
-              <p className="text-2xl font-bold text-foreground">{company.employees}</p>
-            </div>
-          </div>
-
-          {company.fromESocial && (
-            <div className="p-4 rounded-lg bg-info/10 border border-info/30">
-              <p className="text-sm text-info flex items-center gap-2">
-                <Shield className="w-4 h-4" />
-                Esta empresa foi importada do e-Social e não pode ser editada ou excluída manualmente.
-              </p>
-            </div>
+        <DetailSection title="Certificado digital" icon={KeyRound}>
+          {certCarregando ? (
+            <p className="text-sm text-muted-foreground">Carregando…</p>
+          ) : cert ? (
+            <DetailGrid>
+              <DetailItem label="Certificado" value={cert.name} full />
+              <DetailItem label="Válido de" value={fmt(cert.valid_from)} />
+              <DetailItem
+                label="Válido até"
+                value={
+                  <span className={vencido ? "text-destructive font-medium" : "text-success font-medium"}>
+                    {fmt(cert.valid_to)}
+                    {vencido ? " (vencido)" : ""}
+                  </span>
+                }
+              />
+            </DetailGrid>
+          ) : (
+            <ModalNotice tone="warning" title="Sem certificado cadastrado">
+              Cadastre em{" "}
+              <Link href="/dashboard/settings" className="underline font-medium">
+                Configurações
+              </Link>{" "}
+              para enviar eventos.
+            </ModalNotice>
           )}
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DetailSection>
+
+        <DetailSection title="Endereço" icon={MapPin}>
+          <DetailGrid>
+            <DetailItem label="Endereço" value={endereco} full />
+          </DetailGrid>
+        </DetailSection>
+
+        <DetailSection title="Contato" icon={Phone}>
+          <DetailGrid>
+            <DetailItem label="Telefone" value={company.phone} />
+            <DetailItem label="E-mail" value={company.email} />
+            <DetailItem label="Responsável" value={company.responsible} full />
+          </DetailGrid>
+        </DetailSection>
+
+        {company.fromESocial && <ModalNotice tone="info">Dados do empregador vindos do eSocial (S-1000).</ModalNotice>}
+      </div>
+    </Modal>
   )
 }

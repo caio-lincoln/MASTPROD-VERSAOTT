@@ -1,9 +1,9 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -432,14 +432,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle>{mode === "create" ? "Nova Empresa" : "Editar Empresa"}</DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            {mode === "create" ? "Preencha os dados da nova empresa" : "Atualize as informações da empresa"}
-          </DialogDescription>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={mode === "create" ? "Nova Empresa" : "Editar Empresa"} description={<>{mode === "create" ? "Preencha os dados da nova empresa" : "Atualize as informações da empresa"}</>}>
 
         {step === 0 ? (
           <div className="space-y-6 py-4">
@@ -715,7 +708,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent 
-                    className="w-[400px] p-0 bg-popover border-border" 
+                    className="w-[min(400px,calc(100vw-2rem))] p-0 bg-popover border-border" 
                     side="bottom" 
                     align="start"
                     sideOffset={4}
@@ -775,7 +768,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent 
-                    className="w-[400px] p-0 bg-popover border-border" 
+                    className="w-[min(400px,calc(100vw-2rem))] p-0 bg-popover border-border" 
                     side="bottom" 
                     align="start"
                     sideOffset={4}
@@ -994,7 +987,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="border-border hover:bg-accent text-muted-foreground hover:text-foreground">
               Cancelar
             </Button>
@@ -1015,7 +1008,6 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
           </div>
         </form>
         )}
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

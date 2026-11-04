@@ -290,11 +290,11 @@ export function RodapeFormulario({
   onSalvarRascunho: () => void
 }) {
   return (
-    <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-4 bg-card/95 backdrop-blur border-t border-border flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+    <div className="sticky bottom-0 z-10 -mx-6 -mb-6 px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-card/95 backdrop-blur border-t border-border flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
       <p className="text-xs text-muted-foreground">
         {salvoEm ? `Rascunho salvo automaticamente ${hora(salvoEm)}` : "O preenchimento é salvo automaticamente como rascunho."}
       </p>
-      <div className="flex gap-2 justify-end">
+      <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
         <Button type="button" variant="ghost" onClick={onFechar} disabled={saving}>
           Fechar
         </Button>

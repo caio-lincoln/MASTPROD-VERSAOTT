@@ -27,7 +27,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Pagination } from "@/components/pagination"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Modal, DetailGrid, DetailItem, DetailSection, ModalNotice } from "@/components/ui/modal"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useESocialEvents, useESocialCompanies, ESocialEvent } from "@/hooks/use-esocial"
 import EventS2240Modal from "@/components/event-s2240-modal"
@@ -77,8 +77,8 @@ const EventS1000Modal = ({ isOpen, onClose, companies, onSuccess }: { isOpen: bo
   if (!isOpen) return null
 
   return (
-      <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-        <div className="bg-card border border-border rounded-lg max-w-md w-full p-6 shadow-sm">
+      <div className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4 animate-in fade-in duration-200">
+        <div className="bg-card border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 shadow-pop">
           <h3 className="text-xl font-bold text-foreground mb-4">Gerar S-1000</h3>
           <p className="text-sm text-muted-foreground mb-4">Selecione a empresa para gerar o evento inicial S-1000.</p>
           
@@ -1201,8 +1201,8 @@ export default function ESocialContent({ environment }: { environment: "producti
       </Tabs>
 
       {showSendModal && sendModalEvent && (
-        <div className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 shadow-pop">
+        <div className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-card border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 shadow-pop">
             <h3 className="text-lg font-semibold tracking-tight text-foreground">Enviar evento ao eSocial</h3>
             <p className="text-sm text-muted-foreground mt-1 mb-5">
               Confira os dados abaixo. O envio é feito no ambiente de produção e tem valor oficial.
@@ -1303,11 +1303,11 @@ export default function ESocialContent({ environment }: { environment: "producti
 
       {showLinkCompanyModal && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4 animate-in fade-in duration-200"
           onClick={() => setShowLinkCompanyModal(false)}
         >
           <div
-            className="bg-background border border-border rounded-lg max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col shadow-sm"
+            className="bg-card border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[80vh] overflow-hidden flex flex-col shadow-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 border-b border-border">
@@ -1361,131 +1361,77 @@ export default function ESocialContent({ environment }: { environment: "producti
         </div>
       )}
 
-      <Dialog open={!!detailsModal} onOpenChange={() => setDetailsModal(null)}>
-        <DialogContent className="bg-background border-border text-foreground w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto shadow-sm">
-          <DialogHeader>
-            <DialogTitle>Detalhes do Evento</DialogTitle>
-            <DialogDescription className="text-muted-foreground">Informações completas do evento e-Social</DialogDescription>
-          </DialogHeader>
-
-          {detailsModal && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm text-muted-foreground">Funcionário</label>
-                  <p className="text-foreground font-medium break-words">{detailsModal.employee}</p>
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground">Status</label>
-                  <div className="flex items-center gap-2 mt-1">
-                    <StatusBadge status={detailsModal.status} />
-                    {detailsModal.receipt && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-success/10 text-success border border-success/20">
-                        Processado (recibo recebido)
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground">Data</label>
-                  <p className="text-foreground">{detailsModal.date}</p>
-                </div>
-                <div>
-                  <label className="text-sm text-muted-foreground">Empresa</label>
-                  <p className="text-foreground break-words">{detailsModal.company}</p>
-                </div>
-                {detailsModal.risk && (
-                  <div className="sm:col-span-2">
-                    <label className="text-sm text-muted-foreground">Risco</label>
-                    <p className="text-foreground break-words">{detailsModal.risk}</p>
-                  </div>
-                )}
-                {detailsModal.exam && (
-                  <div className="sm:col-span-2">
-                    <label className="text-sm text-muted-foreground">Exame</label>
-                    <p className="text-foreground break-words">{detailsModal.exam}</p>
-                  </div>
-                )}
-                {detailsModal.type && (
-                  <div className="sm:col-span-2">
-                    <label className="text-sm text-muted-foreground">Tipo</label>
-                    <p className="text-foreground break-words">{detailsModal.type}</p>
-                  </div>
-                )}
-                {detailsModal.protocol && (
-                  <div className="sm:col-span-2">
-                    <label className="text-sm text-muted-foreground">Protocolo</label>
-                    <p className="text-foreground font-mono text-sm break-all bg-muted p-2 rounded border border-border">{detailsModal.protocol}</p>
-                  </div>
-                )}
-              </div>
-
-              {detailsModal.receipt && (
-                <div className="sm:col-span-2">
-                  <label className="text-sm text-muted-foreground">Recibo</label>
-                  <p className="text-foreground font-mono text-sm break-all bg-muted p-2 rounded border border-border">{detailsModal.receipt}</p>
-                </div>
-              )}
-
-        {detailsModal.errorMessage && (
-                <Alert className="bg-destructive/10 border-destructive/20">
-                  <AlertCircle className="h-4 w-4 text-destructive" />
-                  <AlertTitle className="text-destructive">Erro no envio</AlertTitle>
-                  <AlertDescription className="text-destructive/90 break-words mt-1">
-                    {detailsModal.errorMessage}
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {detailsModal.xml && (
-                <div>
-                  <label className="text-sm text-muted-foreground mb-2 block">XML do Evento</label>
-                  <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-x-auto max-h-60 overflow-y-auto">
-                    <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xml}</code>
-                  </pre>
-                </div>
-              )}
-
+      <Modal
+        open={!!detailsModal}
+        onOpenChange={(o) => !o && setDetailsModal(null)}
+        size="lg"
+        icon={FileText}
+        tone="brand"
+        title={detailsModal ? `${detailsModal.eventType ?? "Evento"} · ${detailsModal.employee ?? ""}` : "Evento"}
+        description={detailsModal?.company}
+        aside={detailsModal ? <StatusBadge status={detailsModal.status} /> : null}
+        footer={
+          detailsModal && (
+            <>
+              <Button variant="outline" onClick={() => setDetailsModal(null)}>
+                Fechar
+              </Button>
               {detailsModal.xmlReturn && (
-                <div>
-                  <label className="text-sm text-muted-foreground mb-2 block">XML de Retorno</label>
-                  <pre className="bg-card p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-x-auto max-h-60 overflow-y-auto shadow-inner">
-                    <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xmlReturn}</code>
-                  </pre>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-border">
-                {detailsModal.xml && (
-                  <Button
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground w-full sm:w-auto"
-                    onClick={() => handleDownloadXML(detailsModal)}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Baixar XML de Envio
-                  </Button>
-                )}
-                {detailsModal.xmlReturn && (
-                  <Button
-                    className="bg-primary hover:bg-primary/90 text-white w-full sm:w-auto shadow-sm"
-                    onClick={() => handleDownloadXML(detailsModal, "retorno")}
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Baixar XML de Retorno
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  className="border-border text-muted-foreground hover:bg-accent hover:text-foreground w-full sm:w-auto bg-transparent"
-                  onClick={() => setDetailsModal(null)}
-                >
-                  Fechar
+                <Button variant="outline" onClick={() => handleDownloadXML(detailsModal, "retorno")}>
+                  <Download className="w-4 h-4" /> XML de retorno
                 </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+              )}
+              {detailsModal.xml && (
+                <Button onClick={() => handleDownloadXML(detailsModal)}>
+                  <Download className="w-4 h-4" /> XML de envio
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
+        {detailsModal && (
+          <div className="space-y-6">
+            {detailsModal.receipt && (
+              <ModalNotice tone="success" title="Processado pelo eSocial">
+                Recibo <span className="font-mono break-all">{detailsModal.receipt}</span>
+              </ModalNotice>
+            )}
+            {detailsModal.errorMessage && (
+              <ModalNotice tone="danger" title="O eSocial não aceitou o evento">
+                <span className="whitespace-pre-line break-words">{detailsModal.errorMessage}</span>
+              </ModalNotice>
+            )}
+
+            <DetailSection title="Evento">
+              <DetailGrid>
+                <DetailItem label="Trabalhador" value={detailsModal.employee} />
+                <DetailItem label="Data" value={detailsModal.date} mono />
+                <DetailItem label="Empresa" value={detailsModal.company} full />
+                {detailsModal.risk && <DetailItem label="Risco" value={detailsModal.risk} full />}
+                {detailsModal.exam && <DetailItem label="Exame" value={detailsModal.exam} full />}
+                {detailsModal.type && <DetailItem label="Tipo" value={detailsModal.type} full />}
+                {detailsModal.protocol && <DetailItem label="Protocolo de envio" value={<span className="font-mono break-all">{detailsModal.protocol}</span>} full />}
+              </DetailGrid>
+            </DetailSection>
+
+            {detailsModal.xml && (
+              <DetailSection title="XML de envio">
+                <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
+                  <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xml}</code>
+                </pre>
+              </DetailSection>
+            )}
+            {detailsModal.xmlReturn && (
+              <DetailSection title="XML de retorno">
+                <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
+                  <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xmlReturn}</code>
+                </pre>
+              </DetailSection>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

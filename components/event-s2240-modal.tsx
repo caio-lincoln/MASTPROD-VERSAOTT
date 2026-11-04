@@ -2,6 +2,7 @@
 
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
+import { MODAL_RESPONSIVO } from "@/components/ui/modal"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -405,7 +406,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && fechar()}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-4xl sm:max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden bg-background">
+      <DialogContent className={`w-[calc(100vw-2rem)] max-w-4xl sm:max-w-4xl max-h-[90dvh] overflow-y-auto overflow-x-hidden bg-background ${MODAL_RESPONSIVO}`}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Wind className="w-5 h-5 text-brand" />

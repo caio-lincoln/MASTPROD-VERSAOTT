@@ -1,8 +1,8 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -100,13 +100,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold">
-            {mode === "create" ? "Novo Funcionário" : "Editar Funcionário"}
-          </DialogTitle>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={mode === "create" ? "Novo Funcionário" : "Editar Funcionário"}>
 
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           {/* Informações Básicas */}
@@ -328,7 +322,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button
               type="button"
               variant="outline"
@@ -345,7 +339,6 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }
