@@ -9,7 +9,7 @@ import { Pagination } from "@/components/pagination"
 import { TrainingDetailsModal } from "@/components/training-details-modal"
 import { TrainingCancelModal } from "@/components/training-cancel-modal"
 import { db } from "@/lib/data-client"
-import { DashboardHeader, ContentContainer, StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
+import { DashboardHeader, ContentContainer, StatusBadge } from "@/components/visual-components"
 import { cn } from "@/lib/utils"
 
 type TrainingRow = {

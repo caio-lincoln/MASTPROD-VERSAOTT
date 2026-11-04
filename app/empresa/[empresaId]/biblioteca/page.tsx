@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
 import { db } from "@/lib/data-client"
-import { DashboardHeader, ContentContainer } from "@/app/dashboard/esocial/components/visual-components"
+import { DashboardHeader, ContentContainer } from "@/components/visual-components"
 
 type CompanyRow = { id: string; razao_social: string }
 type DocumentRow = {

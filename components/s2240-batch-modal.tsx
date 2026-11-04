@@ -447,7 +447,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
                       ) : (
                         <p className="text-sm text-warning">
                           Nenhum ambiente cadastrado.{" "}
-                          <Link href="/dashboard/sst-cadastros" className="underline font-medium">
+                          <Link href={`/empresa/${empresaId}/ambientes`} className="underline font-medium">
                             Cadastre em Ambientes e responsáveis
                           </Link>
                           .
@@ -480,7 +480,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
                       ) : (
                         <p className="text-sm text-warning">
                           Nenhum responsável cadastrado.{" "}
-                          <Link href="/dashboard/sst-cadastros" className="underline font-medium">
+                          <Link href={`/empresa/${empresaId}/ambientes`} className="underline font-medium">
                             Cadastre em Ambientes e responsáveis
                           </Link>
                           .

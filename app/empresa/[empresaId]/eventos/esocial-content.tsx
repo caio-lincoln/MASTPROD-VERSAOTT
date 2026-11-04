@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Pagination } from "@/components/pagination"
 import { Modal, DetailGrid, DetailItem, DetailSection, ModalNotice, ConfirmModal } from "@/components/ui/modal"
-import { DashboardHeader, StatusBadge } from "./components/visual-components"
+import { DashboardHeader, StatusBadge } from "@/components/visual-components"
 import EventS2240Modal from "@/components/event-s2240-modal"
 import S2240BatchModal from "@/components/s2240-batch-modal"
 import EventS2220Modal from "@/components/event-s2220-modal"

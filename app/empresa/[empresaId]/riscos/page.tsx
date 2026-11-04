@@ -10,7 +10,7 @@ import { RiskDetailsModal } from "@/components/risk-details-modal"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { db } from "@/lib/data-client"
-import { DashboardHeader, ContentContainer, StatusBadge } from "../esocial/components/visual-components"
+import { DashboardHeader, ContentContainer, StatusBadge } from "@/components/visual-components"
 import { cn } from "@/lib/utils"
 
 type CompanyRow = { id: string; razao_social: string }

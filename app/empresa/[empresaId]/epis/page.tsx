@@ -10,7 +10,7 @@ import { PPEDetailsModal } from "@/components/ppe-details-modal"
 import { PPECancelModal } from "@/components/ppe-cancel-modal"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { db } from "@/lib/data-client"
-import { DashboardHeader, ContentContainer, StatusBadge } from "../esocial/components/visual-components"
+import { DashboardHeader, ContentContainer, StatusBadge } from "@/components/visual-components"
 import { cn } from "@/lib/utils"
 
 type EpiRow = {

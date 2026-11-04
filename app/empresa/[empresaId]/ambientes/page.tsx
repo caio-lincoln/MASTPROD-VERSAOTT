@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Pencil, Plus, Save, X } from "lucide-react"
 import { toast } from "sonner"
-import { DashboardHeader, ContentContainer } from "@/app/dashboard/esocial/components/visual-components"
+import { DashboardHeader, ContentContainer } from "@/components/visual-components"
 import { Choice, Field, TextInput, UFS } from "@/components/esocial-form-parts"
 import { db } from "@/lib/data-client"
 

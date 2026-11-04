@@ -3,7 +3,7 @@
 import { AlertTriangle, FileText, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Modal, DetailGrid, DetailItem, DetailSection, DetailText } from "@/components/ui/modal"
-import { StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
+import { StatusBadge } from "@/components/visual-components"
 
 interface RiskDetailsModalProps {
   open: boolean

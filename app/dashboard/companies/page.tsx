@@ -9,7 +9,7 @@ import { CompanyModal } from "@/components/company-modal"
 import { CompanyDetailsModal } from "@/components/company-details-modal"
 import { db } from "@/lib/data-client"
 import { toast } from "sonner"
-import { DashboardHeader, ContentContainer, StatusBadge } from "../esocial/components/visual-components"
+import { DashboardHeader, ContentContainer, StatusBadge } from "@/components/visual-components"
 
 type CompanyRow = {
   id: string

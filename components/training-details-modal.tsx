@@ -3,7 +3,7 @@
 import { GraduationCap, Users, Building2, FileText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Modal, DetailGrid, DetailItem, DetailSection, DetailText, ModalNotice } from "@/components/ui/modal"
-import { StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
+import { StatusBadge } from "@/components/visual-components"
 
 interface TrainingDetailsModalProps {
   training: any

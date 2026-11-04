@@ -12,7 +12,7 @@ import EsocialImportModal from "@/components/esocial-import-modal"
 import { Pagination } from "@/components/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { db } from "@/lib/data-client"
-import { DashboardHeader, StatusBadge } from "../esocial/components/visual-components"
+import { DashboardHeader, StatusBadge } from "@/components/visual-components"
 
 type EmployeeRow = {
   id: string

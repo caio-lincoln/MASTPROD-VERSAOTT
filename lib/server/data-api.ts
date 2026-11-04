@@ -239,10 +239,25 @@ function shapeResult(rows: any[], single: DataRequest["single"]) {
   return rows
 }
 
-export async function executeDataRequest(user: SessionUser, req: DataRequest): Promise<unknown> {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Empresas visíveis nesta requisição. Dentro de /empresa/[id] o cliente envia a empresa da
+ * rota e tudo (leitura, inclusão, alteração e exclusão) fica restrito a ela, desde que o
+ * usuário tenha acesso; sem empresa ativa valem todas as empresas do usuário.
+ */
+export async function empresasDaRequisicao(user: SessionUser, empresaAtiva?: string | null): Promise<string[] | null> {
+  const todas = await accessibleCompanyIds(user)
+  if (!empresaAtiva) return todas
+  if (!UUID.test(empresaAtiva)) throw new HttpError(400, "Empresa inválida.")
+  if (todas && !todas.includes(empresaAtiva)) throw new HttpError(403, "Sem acesso a esta empresa.")
+  return [empresaAtiva]
+}
+
+export async function executeDataRequest(user: SessionUser, req: DataRequest, empresaAtiva?: string | null): Promise<unknown> {
   const config = getConfig(req.table)
   const table = req.table
-  const companies = await accessibleCompanyIds(user)
+  const companies = await empresasDaRequisicao(user, empresaAtiva)
   const params = new Params()
 
   if (req.action === "select") {

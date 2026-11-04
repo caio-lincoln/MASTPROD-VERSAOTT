@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Building2, MapPin, Phone, KeyRound, FileText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Modal, DetailGrid, DetailItem, DetailSection, DetailText, ModalNotice } from "@/components/ui/modal"
-import { StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
+import { StatusBadge } from "@/components/visual-components"
 import type { Certificate } from "@/lib/esocial/events/types"
 import { getDefaultCompanyCertificate } from "@/lib/esocial/events/repository"
 

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { MODAL_RESPONSIVO } from "@/components/ui/modal"
 import { ShieldCheck, ShieldAlert, ShieldX, Upload, KeyRound, Server, FileCode2, Building2 } from "lucide-react"
 import { toast } from "sonner"
-import { DashboardHeader } from "@/app/dashboard/esocial/components/visual-components"
+import { DashboardHeader } from "@/components/visual-components"
 import { db } from "@/lib/data-client"
 import { cn } from "@/lib/utils"
 

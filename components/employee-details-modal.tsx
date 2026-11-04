@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { User, Briefcase, Phone, Layers } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Modal, DetailGrid, DetailItem, DetailSection, ModalNotice } from "@/components/ui/modal"
-import { StatusBadge } from "@/app/dashboard/esocial/components/visual-components"
+import { StatusBadge } from "@/components/visual-components"
 import { db } from "@/lib/data-client"
 
 interface EmployeeDetailsModalProps {
