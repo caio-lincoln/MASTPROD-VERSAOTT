@@ -101,11 +101,11 @@ export function AppShell({ empresa, children }: { empresa?: EmpresaResumo | null
     .join("")
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="app-shell flex h-screen bg-background overflow-hidden">
       <Sidebar empresas={empresas} empresaAtual={empresaMenu} isAdmin={user.role === "admin"} mobileOpen={menuAberto} onMobileClose={() => setMenuAberto(false)} />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 shrink-0 bg-card/80 backdrop-blur border-b border-border px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <header className="no-print h-16 shrink-0 bg-card/80 backdrop-blur border-b border-border px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <Button variant="ghost" size="icon" className="lg:hidden -ml-2 shrink-0" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>
             <Menu className="w-5 h-5" />
           </Button>

@@ -194,3 +194,39 @@
   background: color-mix(in srgb, currentColor 18%, transparent);
   border-radius: 999px;
 }
+
+/* Impressão (relatórios): só o conteúdo, em folha branca */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  .app-shell {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .app-shell main {
+    overflow: visible !important;
+  }
+  .app-shell main > div {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .relatorio section {
+    box-shadow: none !important;
+    break-inside: auto;
+  }
+  .relatorio tr,
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+  .relatorio {
+    font-size: 11px;
+  }
+}

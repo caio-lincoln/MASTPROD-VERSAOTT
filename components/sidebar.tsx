@@ -22,6 +22,7 @@ import {
   Search,
   LayoutGrid,
   UserCog,
+  FileBarChart,
   type LucideIcon,
 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
@@ -56,7 +57,10 @@ const SECOES_EMPRESA: { grupo: string; itens: { sub: string; label: string; icon
   },
   {
     grupo: "eSocial",
-    itens: [{ sub: "eventos", label: "Eventos SST", icon: FileText, description: "S-2210, S-2220 e S-2240" }],
+    itens: [
+      { sub: "eventos", label: "Eventos SST", icon: FileText, description: "S-2210, S-2220 e S-2240" },
+      { sub: "relatorios", label: "Relatórios", icon: FileBarChart, description: "Resultado dos envios, agentes e responsáveis" },
+    ],
   },
   {
     grupo: "Gestão",
@@ -261,7 +265,7 @@ export function Sidebar({
       {mobileOpen && <div className="fixed inset-0 z-40 bg-[#0f1317]/50 backdrop-blur-[1px] lg:hidden" onClick={onMobileClose} aria-hidden />}
       <aside
         className={cn(
-          "bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col",
+          "no-print bg-sidebar text-sidebar-foreground border-r border-sidebar-border flex flex-col",
           "fixed inset-y-0 left-0 z-50 w-72 h-dvh transition-transform duration-200",
           "lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:translate-x-0 lg:transition-[width]",
           mobileOpen ? "translate-x-0 shadow-pop" : "-translate-x-full",
@@ -269,7 +273,7 @@ export function Sidebar({
         )}
       >
         <div className={cn("h-16 flex items-center border-b border-sidebar-border", mini ? "justify-center" : "px-5 justify-between")}>
-          {!mini && <BrandLogo variant="white" width={128} height={32} />}
+          {!mini && <BrandLogo variant="white-short" width={136} height={31} className="shrink-0" />}
           <button
             onClick={alternar}
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
