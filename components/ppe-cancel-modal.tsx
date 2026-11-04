@@ -50,7 +50,7 @@ export function PPECancelModal({ ppe, onClose, onConfirm }: PPECancelModalProps)
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="p-3 rounded-lg bg-white border border-border">
+          <div className="p-3 rounded-lg bg-card border border-border">
             <p className="text-sm text-muted-foreground mb-1">EPI a ser cancelado:</p>
             <p className="text-foreground font-semibold">{ppe.name}</p>
             <p className="text-xs text-muted-foreground">CA: {ppe.ca}</p>
@@ -68,7 +68,7 @@ export function PPECancelModal({ ppe, onClose, onConfirm }: PPECancelModalProps)
                 setError("")
               }}
               placeholder="Descreva o motivo do cancelamento (ex: EPI descontinuado, CA vencido, substituído por outro modelo...)"
-              className={`bg-white border-border text-foreground min-h-[100px] ${error ? "border-destructive" : ""}`}
+              className={`bg-card border-border text-foreground min-h-[100px] ${error ? "border-destructive" : ""}`}
             />
             {error && (
               <p className="text-xs text-destructive flex items-center gap-1">

@@ -183,7 +183,7 @@ export default function TrainingsPage() {
               placeholder="Buscar treinamentos..."
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10 bg-white border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary/50 transition-colors duration-200"
+              className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary/50 transition-colors duration-200"
             />
           </div>
         </div>
@@ -194,7 +194,7 @@ export default function TrainingsPage() {
           {paginatedTrainings.map((training) => (
             <div
               key={training.id}
-              className="p-4 rounded-xl bg-white border border-border hover:border-primary/30 transition-colors duration-200"
+              className="p-4 rounded-xl bg-card border border-border hover:border-primary/30 transition-colors duration-200"
             >
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
@@ -213,8 +213,8 @@ export default function TrainingsPage() {
               </div>
 
               {training.cancelReason && (
-                <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-                  <p className="text-sm text-red-700">
+                <div className="mb-3 p-3 bg-destructive/8 border border-destructive/25 rounded-lg">
+                  <p className="text-sm text-destructive">
                     <strong>Motivo do cancelamento:</strong> {training.cancelReason}
                   </p>
                 </div>
@@ -240,7 +240,7 @@ export default function TrainingsPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => setDetailsModal(training.id)}
-                  className="border-border text-muted-foreground hover:bg-slate-100 bg-transparent"
+                  className="border-border text-muted-foreground hover:bg-muted bg-transparent"
                 >
                   <Eye className="w-3 h-3 mr-1" />
                   Visualizar

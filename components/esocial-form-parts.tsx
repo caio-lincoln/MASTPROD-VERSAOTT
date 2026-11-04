@@ -36,7 +36,7 @@ export function Choice({
   return (
     // O Radix chama onValueChange("") quando o valor chega antes da opção existir; ignorar evita perder a seleção
     <Select value={value || undefined} onValueChange={(v) => v && onChange(v)}>
-      <SelectTrigger className="w-full min-w-0 bg-white border-border text-foreground [&>span]:truncate">
+      <SelectTrigger className="w-full min-w-0 bg-card border-border text-foreground [&>span]:truncate">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="bg-popover border-border text-foreground max-h-72">
@@ -51,14 +51,14 @@ export function Choice({
 }
 
 export const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="space-y-4 p-4 rounded-lg bg-white border border-border">
+  <div className="space-y-4 p-4 rounded-lg bg-card border border-border">
     <h3 className="font-medium text-primary">{title}</h3>
     {children}
   </div>
 )
 
 export function TextInput(props: React.ComponentProps<typeof Input>) {
-  return <Input {...props} className={`bg-white border-border ${props.className ?? ""}`} />
+  return <Input {...props} className={`bg-card border-border ${props.className ?? ""}`} />
 }
 
 /**
@@ -108,7 +108,7 @@ export function TabelaInput({
           TABELAS[t].itens.map((i) => <option key={`${t}-${i.codigo}`} value={rotulo(i)} />)
         )}
       </datalist>
-      {value && !atual && <p className="text-xs text-amber-700">Código não encontrado na {tabelas.map((t) => `Tabela ${t}`).join(" / ")}.</p>}
+      {value && !atual && <p className="text-xs text-warning">Código não encontrado na {tabelas.map((t) => `Tabela ${t}`).join(" / ")}.</p>}
     </div>
   )
 }
@@ -116,10 +116,10 @@ export function TabelaInput({
 export function ErrorList({ errors, title = "Corrija antes de gerar o evento" }: { errors: string[]; title?: string }) {
   if (!errors.length) return null
   return (
-    <Alert className="bg-red-50 border-red-200">
-      <AlertCircle className="h-4 w-4 text-red-700" />
-      <AlertTitle className="text-red-700">{title}</AlertTitle>
-      <AlertDescription className="text-red-700 text-sm">
+    <Alert className="bg-destructive/8 border-destructive/25">
+      <AlertCircle className="h-4 w-4 text-destructive" />
+      <AlertTitle className="text-destructive">{title}</AlertTitle>
+      <AlertDescription className="text-destructive text-sm">
         <ul className="list-disc pl-4 space-y-1 mt-1">
           {errors.map((er, i) => (
             <li key={i} className="whitespace-pre-line">{er}</li>

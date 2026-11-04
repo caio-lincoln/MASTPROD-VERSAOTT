@@ -224,7 +224,7 @@ export default function RisksPage() {
       case "Baixo":
         return "bg-success/10 text-success border-success/20"
       default:
-        return "bg-slate-100 text-slate-600 border-slate-200"
+        return "bg-muted text-muted-foreground border-border"
     }
   }
 
@@ -251,11 +251,11 @@ export default function RisksPage() {
               placeholder="Buscar riscos por nome ou tipo..."
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10 bg-white border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/20 focus:border-primary transition-all duration-200"
+              className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/20 focus:border-primary transition-all duration-200"
             />
           </div>
           <Select value={selectedCompany} onValueChange={handleCompanyFilter}>
-            <SelectTrigger className="w-full md:w-[250px] bg-white border-border text-foreground">
+            <SelectTrigger className="w-full md:w-[250px] bg-card border-border text-foreground">
               <Building2 className="w-4 h-4 mr-2 text-muted-foreground" />
               <SelectValue placeholder="Filtrar por empresa" />
             </SelectTrigger>
@@ -284,12 +284,12 @@ export default function RisksPage() {
             {paginatedRisks.map((risk) => (
               <div
                 key={risk.id}
-                className="bg-white p-5 rounded-lg hover:shadow-sm transition-all duration-300 group border border-border"
+                className="bg-card p-5 rounded-lg hover:shadow-sm transition-all duration-300 group border border-border"
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
                   <div className="flex items-start gap-4">
-                    <div className="p-3 rounded-lg bg-white border border-slate-200 group-hover:border-primary/30 group-hover:bg-slate-50 transition-colors">
-                      <AlertTriangle className="w-6 h-6 text-slate-500 group-hover:text-primary transition-colors" />
+                    <div className="p-3 rounded-lg bg-card border border-border group-hover:border-primary/30 group-hover:bg-muted transition-colors">
+                      <AlertTriangle className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                     <div>
                       <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">{risk.name}</h3>
@@ -305,14 +305,14 @@ export default function RisksPage() {
                     <span className={cn("px-2.5 py-1 rounded-full text-xs font-medium border", getSeverityColor(risk.severity))}>
                       {risk.severity}
                     </span>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-white text-slate-600 border border-slate-200">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-card text-muted-foreground border border-border">
                       {risk.type}
                     </span>
                     <StatusBadge status={risk.status} />
                   </div>
                 </div>
 
-                <div className="bg-slate-50 rounded-lg p-4 mb-4 border border-border/50">
+                <div className="bg-muted rounded-lg p-4 mb-4 border border-border/50">
                   <p className="text-sm text-muted-foreground mb-2"><span className="text-muted-foreground font-medium">Medidas de Controle:</span> {risk.measures}</p>
                   <p className="text-sm text-muted-foreground"><span className="text-muted-foreground font-medium">Descrição:</span> {risk.description}</p>
                 </div>
@@ -321,7 +321,7 @@ export default function RisksPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-foreground hover:bg-slate-100"
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted"
                     onClick={() => setViewingRisk(risk)}
                   >
                     <Eye className="w-4 h-4 mr-2" />
@@ -330,7 +330,7 @@ export default function RisksPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-primary hover:bg-[#FFE2CF]"
+                    className="text-muted-foreground hover:text-primary hover:bg-brand-soft"
                     onClick={() => setEditingRisk(risk)}
                   >
                     <Edit className="w-4 h-4 mr-2" />
@@ -339,7 +339,7 @@ export default function RisksPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-red-700 hover:bg-red-50"
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/8"
                     onClick={() => handleDeleteRisk(risk.id)}
                   >
                     <Trash2 className="w-4 h-4 mr-2" />

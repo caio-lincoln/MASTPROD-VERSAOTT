@@ -28,7 +28,7 @@ export function EmployeeDetailsModal({ open, onOpenChange, employee, companyName
       case "Cancelado":
         return "bg-destructive/10 text-destructive border-destructive/30"
       default:
-        return "bg-slate-50 text-muted-foreground border-border"
+        return "bg-muted text-muted-foreground border-border"
     }
   }
 

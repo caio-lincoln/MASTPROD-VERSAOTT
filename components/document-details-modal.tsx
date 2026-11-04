@@ -34,14 +34,14 @@ export function DocumentDetailsModal({ open, onOpenChange, document }: DocumentD
 
         <div className="grid gap-6 py-4">
           {/* Description */}
-          <div className="p-4 rounded-lg bg-white border border-border">
+          <div className="p-4 rounded-lg bg-card border border-border">
             <h4 className="text-sm font-medium text-muted-foreground mb-2">Descrição</h4>
             <p className="text-foreground leading-relaxed">{document.description}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Company Info */}
-            <div className="p-4 rounded-lg bg-white border border-border">
+            <div className="p-4 rounded-lg bg-card border border-border">
               <div className="flex items-center gap-2 mb-2">
                 <Building2 className="w-4 h-4 text-primary" />
                 <span className="text-sm font-medium text-muted-foreground">Empresa</span>
@@ -50,7 +50,7 @@ export function DocumentDetailsModal({ open, onOpenChange, document }: DocumentD
             </div>
 
             {/* File Info */}
-            <div className="p-4 rounded-lg bg-white border border-border">
+            <div className="p-4 rounded-lg bg-card border border-border">
               <div className="flex items-center gap-2 mb-2">
                 <Hash className="w-4 h-4 text-primary" />
                 <span className="text-sm font-medium text-muted-foreground">Tamanho</span>
@@ -59,7 +59,7 @@ export function DocumentDetailsModal({ open, onOpenChange, document }: DocumentD
             </div>
 
             {/* Date Info */}
-            <div className="p-4 rounded-lg bg-white border border-border">
+            <div className="p-4 rounded-lg bg-card border border-border">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="w-4 h-4 text-primary" />
                 <span className="text-sm font-medium text-muted-foreground">Data de Upload</span>
@@ -74,7 +74,7 @@ export function DocumentDetailsModal({ open, onOpenChange, document }: DocumentD
             </div>
 
             {/* Uploader Info */}
-            <div className="p-4 rounded-lg bg-white border border-border">
+            <div className="p-4 rounded-lg bg-card border border-border">
               <div className="flex items-center gap-2 mb-2">
                 <User className="w-4 h-4 text-primary" />
                 <span className="text-sm font-medium text-muted-foreground">Enviado por</span>
@@ -84,7 +84,7 @@ export function DocumentDetailsModal({ open, onOpenChange, document }: DocumentD
           </div>
 
           {/* Tags */}
-          <div className="p-4 rounded-lg bg-white border border-border">
+          <div className="p-4 rounded-lg bg-card border border-border">
             <div className="flex items-center gap-2 mb-3">
               <Tag className="w-4 h-4 text-muted-foreground" />
               <span className="text-sm font-medium text-muted-foreground">Tags</span>

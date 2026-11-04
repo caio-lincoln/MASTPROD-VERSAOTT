@@ -180,7 +180,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
           <ErrorList errors={erros} title="Não foi possível gerar" />
 
           {resultado && (
-            <Alert className={resultado.falhas.length ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200"}>
+            <Alert className={resultado.falhas.length ? "bg-warning/8 border-warning/30" : "bg-success/8 border-success/25"}>
               <CheckCircle2 className="h-4 w-4" />
               <AlertTitle>
                 {resultado.gerados} S-2240 gerado(s){resultado.falhas.length > 0 && `, ${resultado.falhas.length} com problema`}
@@ -209,9 +209,9 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
           </Field>
 
           {empresaId && !carregando && pendentes.length === 0 && !erros.length && (
-            <Alert className="bg-emerald-50 border-emerald-200">
-              <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-              <AlertDescription className="text-emerald-800">Todos os trabalhadores ativos já têm S-2240 para a matrícula atual.</AlertDescription>
+            <Alert className="bg-success/8 border-success/25">
+              <CheckCircle2 className="h-4 w-4 text-success" />
+              <AlertDescription className="text-success">Todos os trabalhadores ativos já têm S-2240 para a matrícula atual.</AlertDescription>
             </Alert>
           )}
 
@@ -278,7 +278,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
                     ))}
                   </div>
                 )}
-                <Alert className="bg-slate-50 border-border">
+                <Alert className="bg-muted border-border">
                   <Info className="h-4 w-4" />
                   <AlertDescription className="text-sm">
                     Confira se o modelo vale para os trabalhadores selecionados: o S-2240 declara a exposição real de cada um. Use o
@@ -299,9 +299,9 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
                 </span>
               </div>
 
-              <div className="rounded-lg border border-border overflow-x-auto bg-white max-h-80 overflow-y-auto">
+              <div className="rounded-lg border border-border overflow-x-auto bg-card max-h-80 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-left text-xs text-muted-foreground sticky top-0">
+                  <thead className="bg-muted text-left text-xs text-muted-foreground sticky top-0">
                     <tr>
                       <th className="p-2">
                         <input type="checkbox" checked={todosVisiveisMarcados} onChange={alternarVisiveis} aria-label="Selecionar todos" />

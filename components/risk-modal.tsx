@@ -108,7 +108,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                   Empresa <span className="text-destructive">*</span>
                 </Label>
                 <Select value={formData.companyId} onValueChange={handleCompanyChange}>
-                  <SelectTrigger className="bg-white border-border text-foreground">
+                  <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Selecione a empresa" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -136,7 +136,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Ex: Ruído excessivo"
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
             </div>
@@ -147,7 +147,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                   Tipo <span className="text-destructive">*</span>
                 </Label>
                 <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                  <SelectTrigger className="bg-white border-border text-foreground">
+                  <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -178,7 +178,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                   value={formData.severity}
                   onValueChange={(value) => setFormData({ ...formData, severity: value })}
                 >
-                  <SelectTrigger className="bg-white border-border text-foreground">
+                  <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -204,7 +204,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                   value={formData.probability}
                   onValueChange={(value) => setFormData({ ...formData, probability: value })}
                 >
-                  <SelectTrigger className="bg-white border-border text-foreground">
+                  <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Selecione" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -229,7 +229,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                   value={formData.sector}
                   onChange={(e) => setFormData({ ...formData, sector: e.target.value })}
                   placeholder="Ex: Produção"
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
 
@@ -241,7 +241,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                     type="date"
                     value={formData.identifiedDate}
                     onChange={(e) => setFormData({ ...formData, identifiedDate: e.target.value })}
-                    className="pl-10 bg-white border-border text-foreground"
+                    className="pl-10 bg-card border-border text-foreground"
                   />
                 </div>
               </div>
@@ -260,7 +260,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Descreva detalhadamente o risco identificado"
-                className="bg-white border-border text-foreground min-h-[80px]"
+                className="bg-card border-border text-foreground min-h-[80px]"
               />
             </div>
 
@@ -270,7 +270,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                 value={formData.source}
                 onChange={(e) => setFormData({ ...formData, source: e.target.value })}
                 placeholder="Ex: Máquinas industriais em operação"
-                className="bg-white border-border text-foreground"
+                className="bg-card border-border text-foreground"
               />
             </div>
 
@@ -280,7 +280,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                 value={formData.consequences}
                 onChange={(e) => setFormData({ ...formData, consequences: e.target.value })}
                 placeholder="Descreva as possíveis consequências da exposição ao risco"
-                className="bg-white border-border text-foreground min-h-[80px]"
+                className="bg-card border-border text-foreground min-h-[80px]"
               />
             </div>
           </div>
@@ -297,7 +297,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                 value={formData.measures}
                 onChange={(e) => setFormData({ ...formData, measures: e.target.value })}
                 placeholder="Descreva as medidas de controle implementadas ou recomendadas"
-                className="bg-white border-border text-foreground min-h-[80px]"
+                className="bg-card border-border text-foreground min-h-[80px]"
               />
             </div>
 
@@ -309,7 +309,7 @@ export function RiskModal({ open, onOpenChange, onSubmit, initialData, mode, com
                 value={formData.responsibleName}
                 onChange={(e) => setFormData({ ...formData, responsibleName: e.target.value })}
                 placeholder="Nome do responsável pela gestão do risco"
-                className="bg-white border-border text-foreground"
+                className="bg-card border-border text-foreground"
               />
             </div>
           </div>

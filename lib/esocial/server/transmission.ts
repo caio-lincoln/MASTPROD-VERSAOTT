@@ -123,6 +123,35 @@ function describeOccurrences(base: string, ocorrencias: ESocialOccurrence[]): st
 // Certificado
 // ---------------------------------------------------------------------------
 
+/**
+ * Certificado a usar para a empresa: o preferido (se pertencer a ela e estiver na validade)
+ * ou, automaticamente, o padrão vigente; sem padrão vigente, o de validade mais longa.
+ * O certificado cadastrado continua ativo até a data de validade, sem pedir a senha de novo.
+ */
+export async function certificadoAtivo(empresaId: string, preferidoId?: string | null): Promise<string> {
+  const rows = await query<{ id: string; valid_to: string | null; is_default: boolean }>(
+    `SELECT c.id, c.valid_to, cc.is_default
+       FROM company_certificates cc JOIN certificates c ON c.id = cc.certificate_id
+      WHERE cc.company_id = $1 AND c.pfx_base64_encrypted IS NOT NULL
+      ORDER BY cc.is_default DESC, c.valid_to DESC NULLS LAST`,
+    [empresaId]
+  )
+  if (!rows.length) {
+    throw new HttpError(400, "A empresa não tem certificado digital cadastrado. Cadastre o .pfx/.p12 em Configurações.")
+  }
+  const agora = Date.now()
+  const vigente = (r: { valid_to: string | null }) => !r.valid_to || new Date(r.valid_to).getTime() > agora
+  const preferido = preferidoId ? rows.find((r) => r.id === preferidoId) : undefined
+  if (preferidoId && !preferido) throw new HttpError(403, "Certificado não pertence a esta empresa.")
+  if (preferido && vigente(preferido)) return preferido.id
+  const escolhido = rows.find(vigente)
+  if (!escolhido) {
+    const venc = rows[0].valid_to ? new Date(rows[0].valid_to).toLocaleDateString("pt-BR") : "-"
+    throw new HttpError(400, `O certificado digital da empresa venceu em ${venc}. Cadastre o novo em Configurações.`)
+  }
+  return escolhido.id
+}
+
 async function loadEventCertificate(certificateId: string) {
   const row = await queryOne<{ pfx_base64_encrypted: string | null }>(
     "SELECT pfx_base64_encrypted FROM certificates WHERE id = $1",
@@ -154,21 +183,8 @@ export async function transmitEventById(eventId: string, certificateId?: string 
     throw new HttpError(409, "Evento já enviado. Consulte o processamento ou gere uma retificação.")
   }
 
-  // Certificado: o escolhido na tela, o já vinculado ao evento ou o padrão da empresa
-  let certId = certificateId || ev.certificate_id
-  if (!certId) {
-    const def = await queryOne<{ certificate_id: string }>(
-      "SELECT certificate_id FROM company_certificates WHERE company_id = $1 AND is_default",
-      [ev.empresa_id]
-    )
-    certId = def?.certificate_id
-  }
-  if (!certId) throw new HttpError(400, "A empresa não tem certificado digital cadastrado.")
-  const linked = await queryOne(
-    "SELECT 1 FROM company_certificates WHERE company_id = $1 AND certificate_id = $2",
-    [ev.empresa_id, certId]
-  )
-  if (!linked) throw new HttpError(403, "Certificado não pertence a esta empresa.")
+  // Certificado: o escolhido na tela, ou o ativo da empresa (cadastrado uma vez, vale até vencer)
+  const certId = await certificadoAtivo(ev.empresa_id, certificateId || ev.certificate_id)
 
   const { secret, material } = await loadEventCertificate(certId)
   const { tpAmb, environment } = ambienteAtual()
@@ -279,12 +295,12 @@ export type ConsultResult =
   | { status: "aguardando"; protocolo: string; codigo: string; mensagem: string }
 
 export async function consultEventById(eventId: string): Promise<ConsultResult> {
-  const ev = await queryOne("SELECT id, protocolo, certificate_id FROM esocial_eventos WHERE id = $1", [eventId])
+  const ev = await queryOne("SELECT id, empresa_id, protocolo, certificate_id FROM esocial_eventos WHERE id = $1", [eventId])
   if (!ev) throw new HttpError(404, "Evento eSocial não encontrado.")
   if (!ev.protocolo) throw new HttpError(400, "Evento ainda não tem protocolo de envio.")
-  if (!ev.certificate_id) throw new HttpError(400, "Evento sem certificado vinculado.")
 
-  const { secret } = await loadEventCertificate(ev.certificate_id)
+  // A consulta usa o certificado do envio enquanto vigente; depois, o ativo da empresa
+  const { secret } = await loadEventCertificate(await certificadoAtivo(ev.empresa_id, ev.certificate_id))
   const { environment } = ambienteAtual()
   const body =
     `<eSocial xmlns="http://www.esocial.gov.br/schema/lote/eventos/envio/consulta/retornoProcessamento/v1_0_0">` +

@@ -25,7 +25,7 @@ export default function HelpPage() {
         <Input 
           type="text" 
           placeholder="Busque por dúvidas, tutoriais ou códigos de erro..." 
-          className="pl-10 h-12 bg-white border-border text-foreground focus-visible:ring-primary/50"
+          className="pl-10 h-12 bg-card border-border text-foreground focus-visible:ring-primary/50"
         />
       </div>
 
@@ -37,42 +37,42 @@ export default function HelpPage() {
             icon: BookOpen, 
             desc: "Manuais e guias completos", 
             href: "/dashboard/library",
-            color: "text-slate-600", 
-            bg: "bg-slate-50",
-            border: "border-slate-200"
+            color: "text-muted-foreground", 
+            bg: "bg-muted",
+            border: "border-border"
           },
           { 
             title: "Vídeo Aulas", 
             icon: Video, 
             desc: "Tutoriais passo a passo", 
             href: "#",
-            color: "text-slate-600", 
-            bg: "bg-slate-50",
-            border: "border-slate-200"
+            color: "text-muted-foreground", 
+            bg: "bg-muted",
+            border: "border-border"
           },
           { 
             title: "Chamados", 
             icon: LifeBuoy, 
             desc: "Acompanhe suas solicitações", 
             href: "#",
-            color: "text-slate-600", 
-            bg: "bg-slate-50",
-            border: "border-slate-200"
+            color: "text-muted-foreground", 
+            bg: "bg-muted",
+            border: "border-border"
           },
           { 
             title: "Chat Online", 
             icon: MessageCircle, 
             desc: "Fale com um atendente", 
             href: "#",
-            color: "text-slate-600", 
-            bg: "bg-slate-50",
-            border: "border-slate-200"
+            color: "text-muted-foreground", 
+            bg: "bg-muted",
+            border: "border-border"
           },
         ].map((item, index) => {
           const Icon = item.icon
           return (
             <Link key={index} href={item.href} className="block group">
-              <Card className="h-full bg-white border-border hover:border-primary/20 transition-all hover:bg-slate-50">
+              <Card className="h-full bg-card border-border hover:border-primary/20 transition-all hover:bg-muted">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-foreground group-hover:text-primary">
                     {item.title}
@@ -95,7 +95,7 @@ export default function HelpPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* FAQ Section */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-white border-border shadow-sm">
+          <Card className="bg-card border-border shadow-sm">
             <CardHeader>
               <CardTitle className="text-xl text-foreground">Perguntas Frequentes</CardTitle>
               <CardDescription className="text-muted-foreground">
@@ -132,7 +132,7 @@ export default function HelpPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-border">
+          <Card className="bg-card border-border">
             <CardHeader>
               <CardTitle className="text-xl text-foreground">Tutoriais em Destaque</CardTitle>
             </CardHeader>
@@ -143,7 +143,7 @@ export default function HelpPage() {
                 "Gerenciando EPIs e vencimentos",
                 "Relatórios de absenteísmo e afastamentos"
               ].map((tutorial, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-primary/30 transition-colors group cursor-pointer">
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted border border-border hover:border-primary/30 transition-colors group cursor-pointer">
                   <div className="flex items-center gap-3">
                     <FileText className="h-4 w-4 text-primary" />
                     <span className="text-sm text-muted-foreground group-hover:text-primary transition-colors">{tutorial}</span>
@@ -157,7 +157,7 @@ export default function HelpPage() {
 
         {/* Contact Sidebar */}
         <div className="space-y-6">
-          <Card className="bg-white border-border">
+          <Card className="bg-card border-border">
             <CardHeader>
               <CardTitle className="text-lg text-foreground">Canais de Atendimento</CardTitle>
               <CardDescription className="text-muted-foreground">
@@ -165,7 +165,7 @@ export default function HelpPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted border border-border">
                 <Phone className="h-5 w-5 text-primary mt-0.5" />
                 <div>
                   <div className="text-sm font-medium text-foreground">Telefone</div>
@@ -174,7 +174,7 @@ export default function HelpPage() {
                 </div>
               </div>
               
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-white border border-border">
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-card border border-border">
                 <Mail className="h-5 w-5 text-primary mt-0.5" />
                 <div>
                   <div className="text-sm font-medium text-foreground">Email</div>
@@ -190,7 +190,7 @@ export default function HelpPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-white border-border overflow-hidden relative shadow-sm">
+          <Card className="bg-card border-border overflow-hidden relative shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg text-foreground relative z-10">Status do Sistema</CardTitle>
             </CardHeader>

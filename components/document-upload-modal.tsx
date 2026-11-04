@@ -111,7 +111,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-white border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
+      <DialogContent className="bg-card border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
         <DialogHeader>
           <DialogTitle>Upload de Documento</DialogTitle>
           <DialogDescription className="text-muted-foreground">
@@ -123,7 +123,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
           {/* Seleção de Arquivo */}
           <div className="space-y-2">
             <Label className="text-foreground">Arquivo *</Label>
-            <div className="border-2 border-dashed border-slate-200 rounded-lg p-6 hover:border-primary/50 transition-colors bg-slate-50/50">
+            <div className="border-2 border-dashed border-border rounded-lg p-6 hover:border-primary/50 transition-colors bg-muted/50">
               <input
                 type="file"
                 id="file-upload"
@@ -149,16 +149,16 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
                         setSelectedFile(null)
                         setFormData({ ...formData, name: "", size: "" })
                       }}
-                      className="ml-auto hover:bg-slate-200"
+                      className="ml-auto hover:bg-secondary"
                     >
                       <X className="w-4 h-4" />
                     </Button>
                   </div>
                 ) : (
                   <>
-                    <Upload className="w-12 h-12 text-slate-400 mb-3" />
+                    <Upload className="w-12 h-12 text-muted-foreground/80 mb-3" />
                     <p className="text-foreground font-medium mb-1">Clique para selecionar ou arraste o arquivo</p>
-                    <p className="text-sm text-slate-500">PDF, Office, Imagens (máx. 50MB)</p>
+                    <p className="text-sm text-muted-foreground">PDF, Office, Imagens (máx. 50MB)</p>
                   </>
                 )}
               </label>
@@ -172,10 +172,10 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
                 Tipo de Documento *
               </Label>
               <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                <SelectTrigger className="bg-white border-input text-foreground focus:ring-primary/20">
+                <SelectTrigger className="bg-card border-input text-foreground focus:ring-primary/20">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-border text-foreground">
+                <SelectContent className="bg-card border-border text-foreground">
                   <SelectItem value="Norma">Norma</SelectItem>
                   <SelectItem value="Manual">Manual</SelectItem>
                   <SelectItem value="Programa">Programa</SelectItem>
@@ -195,10 +195,10 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
                 value={formData.category}
                 onValueChange={(value) => setFormData({ ...formData, category: value })}
               >
-                <SelectTrigger className="bg-white border-input text-foreground focus:ring-primary/20">
+                <SelectTrigger className="bg-card border-input text-foreground focus:ring-primary/20">
                   <SelectValue placeholder="Selecione a categoria" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-border text-foreground">
+                <SelectContent className="bg-card border-border text-foreground">
                   <SelectItem value="Legislação">Legislação</SelectItem>
                   <SelectItem value="Manuais">Manuais</SelectItem>
                   <SelectItem value="Programas">Programas</SelectItem>
@@ -218,10 +218,10 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
                 Empresa Vinculada *
               </Label>
               <Select value={formData.companyId} onValueChange={handleCompanyChange}>
-                <SelectTrigger className="bg-white border-input text-foreground focus:ring-primary/20">
+                <SelectTrigger className="bg-card border-input text-foreground focus:ring-primary/20">
                   <SelectValue placeholder="Selecione a empresa" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-border text-foreground">
+                <SelectContent className="bg-card border-border text-foreground">
                   {companies.map((company) => (
                     <SelectItem key={company.id} value={company.id.toString()}>
                       {company.name}
@@ -240,7 +240,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
                 placeholder="Ex: 1.0"
                 value={formData.version}
                 onChange={(e) => setFormData({ ...formData, version: e.target.value })}
-                className="bg-white border-input text-foreground focus-visible:ring-primary/20"
+                className="bg-card border-input text-foreground focus-visible:ring-primary/20"
               />
             </div>
           </div>
@@ -255,7 +255,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
               placeholder="Descreva o conteúdo do documento..."
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="bg-white border-input text-foreground min-h-[100px] focus-visible:ring-primary/20"
+              className="bg-card border-input text-foreground min-h-[100px] focus-visible:ring-primary/20"
             />
           </div>
 
@@ -269,7 +269,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
               placeholder="Ex: NR-35, Altura, Segurança"
               value={formData.tags}
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-              className="bg-white border-input text-foreground focus-visible:ring-primary/20"
+              className="bg-card border-input text-foreground focus-visible:ring-primary/20"
             />
           </div>
 
@@ -279,7 +279,7 @@ export function DocumentUploadModal({ open, onOpenChange, onSubmit, companies }:
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-input text-muted-foreground hover:bg-slate-50 hover:text-foreground bg-transparent"
+              className="border-input text-muted-foreground hover:bg-muted hover:text-foreground bg-transparent"
               disabled={isSubmitting}
             >
               Cancelar

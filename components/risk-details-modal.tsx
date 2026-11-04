@@ -16,34 +16,34 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case "Crítico":
-        return "bg-red-50 text-red-700 border-red-200"
+        return "bg-destructive/8 text-destructive border-destructive/25"
       case "Alto":
-        return "bg-orange-50 text-orange-700 border-orange-200"
+        return "bg-brand-soft text-brand-strong border-brand/30"
       case "Médio":
-        return "bg-amber-50 text-amber-700 border-amber-200"
+        return "bg-warning/8 text-warning border-warning/30"
       case "Baixo":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200"
+        return "bg-success/8 text-success border-success/25"
       default:
-        return "bg-slate-50 text-slate-600 border-slate-200"
+        return "bg-muted text-muted-foreground border-border"
     }
   }
 
   const getProbabilityColor = (probability: string) => {
     switch (probability) {
       case "Alta":
-        return "bg-red-50 text-red-700 border-red-200"
+        return "bg-destructive/8 text-destructive border-destructive/25"
       case "Média":
-        return "bg-orange-50 text-orange-700 border-orange-200"
+        return "bg-brand-soft text-brand-strong border-brand/30"
       case "Baixa":
-        return "bg-emerald-50 text-emerald-700 border-emerald-200"
+        return "bg-success/8 text-success border-success/25"
       default:
-        return "bg-slate-50 text-slate-600 border-slate-200"
+        return "bg-muted text-muted-foreground border-border"
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-white border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
+      <DialogContent className="bg-card border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-destructive" />
@@ -56,7 +56,7 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
 
         <div className="space-y-6">
           {/* Seção: Identificação */}
-          <div className="p-4 rounded-lg bg-white border border-border space-y-3">
+          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
             <h3 className="text-lg font-semibold text-primary flex items-center gap-2">
               <FileText className="w-5 h-5" />
               Identificação
@@ -76,7 +76,7 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
                 >
                   Severidade: {risk.severity}
                 </span>
-                <span className="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                <span className="px-3 py-1 rounded-full text-xs font-medium bg-muted text-foreground border border-border">
                   Tipo: {risk.type}
                 </span>
                 {risk.probability && (
@@ -89,7 +89,7 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
           </div>
 
           {/* Seção: Detalhamento */}
-          <div className="p-4 rounded-lg bg-white border border-border space-y-3">
+          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
             <h3 className="text-lg font-semibold text-primary flex items-center gap-2">
               <Activity className="w-5 h-5" />
               Detalhamento
@@ -123,7 +123,7 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
           </div>
 
           {/* Seção: Medidas de Controle */}
-          <div className="p-4 rounded-lg bg-white border border-border space-y-3">
+          <div className="p-4 rounded-lg bg-card border border-border space-y-3">
             <h3 className="text-lg font-semibold text-primary flex items-center gap-2">
               <Shield className="w-5 h-5" />
               Medidas de Controle
@@ -136,7 +136,7 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
           {/* Seção: Informações Adicionais */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {risk.identifiedDate && (
-              <div className="p-4 rounded-lg bg-white border border-border">
+              <div className="p-4 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 mb-2">
                   <Calendar className="w-4 h-4 text-primary" />
                   <span className="text-muted-foreground text-sm">Data de Identificação</span>
@@ -151,7 +151,7 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
               </div>
             )}
             {risk.responsibleName && (
-              <div className="p-4 rounded-lg bg-white border border-border">
+              <div className="p-4 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 mb-2">
                   <User className="w-4 h-4 text-primary" />
                   <span className="text-muted-foreground text-sm">Responsável</span>
@@ -162,10 +162,10 @@ export function RiskDetailsModal({ open, onOpenChange, risk }: RiskDetailsModalP
           </div>
 
           {/* Status */}
-          <div className="p-4 rounded-lg bg-[#FFE2CF] border border-[#FD671A]/20">
+          <div className="p-4 rounded-lg bg-brand-soft border border-brand/20">
             <div className="flex items-center gap-2 mb-2">
-              <Target className="w-5 h-5 text-[#E85C14]" />
-              <span className="text-[#E85C14] font-medium">Status: {risk.status}</span>
+              <Target className="w-5 h-5 text-brand-strong" />
+              <span className="text-brand-strong font-medium">Status: {risk.status}</span>
             </div>
           </div>
         </div>

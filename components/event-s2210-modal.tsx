@@ -262,7 +262,7 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
               </Field>
             </div>
             <Field label="Observações">
-              <Textarea value={cat.obsCAT} onChange={(e) => setCat({ ...cat, obsCAT: e.target.value })} maxLength={999} className="bg-white border-border" />
+              <Textarea value={cat.obsCAT} onChange={(e) => setCat({ ...cat, obsCAT: e.target.value })} maxLength={999} className="bg-card border-border" />
             </Field>
           </Section>
 

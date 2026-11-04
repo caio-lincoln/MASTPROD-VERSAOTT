@@ -199,7 +199,7 @@ export default function PPEPage() {
               placeholder="Buscar EPIs por nome, CA ou tipo..."
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10 bg-white border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/50 focus:border-primary/50 transition-all duration-300"
+              className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/50 focus:border-primary/50 transition-all duration-300"
             />
           </div>
           <Select
@@ -209,11 +209,11 @@ export default function PPEPage() {
               setCurrentPage(1)
             }}
           >
-            <SelectTrigger className="w-full md:w-[250px] bg-white border-border text-foreground">
+            <SelectTrigger className="w-full md:w-[250px] bg-card border-border text-foreground">
               <Building2 className="w-4 h-4 mr-2 text-muted-foreground" />
               <SelectValue placeholder="Filtrar por empresa" />
             </SelectTrigger>
-            <SelectContent className="bg-white border-border text-popover-foreground">
+            <SelectContent className="bg-card border-border text-popover-foreground">
               <SelectItem value="all">Todas as empresas</SelectItem>
               {companies.map((company) => (
                 <SelectItem key={company.id} value={company.id}>
@@ -230,7 +230,7 @@ export default function PPEPage() {
             <p className="text-muted-foreground animate-pulse">Carregando EPIs...</p>
           </div>
         ) : error ? (
-          <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 mb-4">
+          <div className="p-4 rounded-lg bg-destructive/8 border border-destructive/25 text-destructive mb-4">
             {error}
           </div>
         ) : (
@@ -238,11 +238,11 @@ export default function PPEPage() {
             {paginatedPPE.map((item) => (
               <div
                 key={item.id}
-                className="bg-white p-5 rounded-lg hover:bg-slate-50 transition-all duration-300 group border border-border hover:border-primary/30"
+                className="bg-card p-5 rounded-lg hover:bg-muted transition-all duration-300 group border border-border hover:border-primary/30"
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
                   <div className="flex items-start gap-4">
-                    <div className="p-3 rounded-xl bg-white border border-border group-hover:border-primary/30 group-hover:bg-[#FFE2CF] transition-colors shadow-sm">
+                    <div className="p-3 rounded-xl bg-card border border-border group-hover:border-primary/30 group-hover:bg-brand-soft transition-colors shadow-sm">
                       <Package className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                     <div>
@@ -265,7 +265,7 @@ export default function PPEPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border/50 mb-4 bg-white rounded-lg px-4 mx-[-0.5rem]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border/50 mb-4 bg-card rounded-lg px-4 mx-[-0.5rem]">
                   <div className="flex items-center gap-3">
                     <Package className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">Estoque: <span className={cn("font-medium", item.quantity <= item.minQuantity ? "text-destructive" : "text-foreground")}>{item.quantity}</span></span>
@@ -284,7 +284,7 @@ export default function PPEPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-foreground hover:bg-slate-100"
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted"
                     onClick={() => setDetailsPPE(item)}
                   >
                     <Eye className="w-4 h-4 mr-2" />
@@ -295,7 +295,7 @@ export default function PPEPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-muted-foreground hover:text-primary hover:bg-[#FFE2CF]"
+                        className="text-muted-foreground hover:text-primary hover:bg-brand-soft"
                         onClick={() => {
                           setEditingPPE(item)
                           setIsModalOpen(true)
@@ -307,7 +307,7 @@ export default function PPEPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-muted-foreground hover:text-destructive hover:bg-red-50"
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/8"
                         onClick={() => setCancelPPE(item)}
                       >
                         <XCircle className="w-4 h-4 mr-2" />

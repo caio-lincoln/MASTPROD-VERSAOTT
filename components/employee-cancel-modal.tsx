@@ -26,7 +26,7 @@ export function EmployeeCancelModal({ open, onOpenChange, onConfirm, employeeNam
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-white border-border text-foreground max-w-md sm:rounded-lg shadow-sm">
+      <DialogContent className="bg-card border-border text-foreground max-w-md sm:rounded-lg shadow-sm">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-destructive flex items-center gap-2">
             <AlertCircle className="w-6 h-6" />
@@ -38,7 +38,7 @@ export function EmployeeCancelModal({ open, onOpenChange, onConfirm, employeeNam
         </DialogHeader>
 
         <div className="space-y-4 mt-4">
-          <div className="p-3 rounded-lg bg-white border border-border">
+          <div className="p-3 rounded-lg bg-card border border-border">
             <p className="text-muted-foreground text-sm">
               <span className="font-medium">Funcionário:</span> {employeeName}
             </p>
@@ -53,7 +53,7 @@ export function EmployeeCancelModal({ open, onOpenChange, onConfirm, employeeNam
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Descreva o motivo do cancelamento..."
-              className="bg-white border-border text-foreground min-h-[100px]"
+              className="bg-card border-border text-foreground min-h-[100px]"
               required
             />
           </div>

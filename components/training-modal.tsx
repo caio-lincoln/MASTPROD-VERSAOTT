@@ -120,7 +120,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -134,7 +134,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     placeholder="Ex: 8h"
                     value={formData.duration}
                     onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -149,7 +149,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     id="instructor"
                     value={formData.instructor}
                     onChange={(e) => setFormData({ ...formData, instructor: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -163,7 +163,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -178,7 +178,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                   rows={3}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="bg-white border-border text-foreground resize-none"
+                  className="bg-card border-border text-foreground resize-none"
                 />
               </div>
 
@@ -194,7 +194,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     setEmployeeSearch("")
                   }}
                 >
-                  <SelectTrigger className="bg-white border-border text-foreground">
+                  <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Selecione a empresa" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -227,12 +227,12 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                       placeholder="Buscar funcionários..."
                       value={employeeSearch}
                       onChange={(e) => setEmployeeSearch(e.target.value)}
-                      className="pl-10 bg-white border-border text-foreground"
+                      className="pl-10 bg-card border-border text-foreground"
                     />
                   </div>
 
                   {/* Lista de funcionários */}
-                  <div className="border border-border rounded-lg bg-white">
+                  <div className="border border-border rounded-lg bg-card">
                     <div className="p-3 border-b border-border flex items-center gap-2">
                       <Checkbox
                         id="select-all"
@@ -251,7 +251,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                           filteredEmployees.map((employee) => (
                             <div
                               key={employee.id}
-                              className="flex items-center gap-3 p-3 rounded-md hover:bg-slate-50 transition-colors"
+                              className="flex items-center gap-3 p-3 rounded-md hover:bg-muted transition-colors"
                             >
                               <Checkbox
                                 id={`employee-${employee.id}`}
@@ -263,7 +263,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                                 htmlFor={`employee-${employee.id}`}
                                 className="flex items-center gap-3 flex-1 cursor-pointer"
                               >
-                                <div className="p-2 rounded-lg bg-slate-100">
+                                <div className="p-2 rounded-lg bg-muted">
                                   <User className="w-4 h-4 text-primary" />
                                 </div>
                                 <div className="flex-1">

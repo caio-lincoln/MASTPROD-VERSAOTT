@@ -30,10 +30,10 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
             <Badge
               className={`${
             ppe.status === "Adequado"
-              ? "bg-amber-50 text-amber-700 hover:bg-amber-100"
+              ? "bg-warning/8 text-warning hover:bg-warning/12"
               : ppe.status === "Cancelado"
-                ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                : "bg-red-50 text-red-700 hover:bg-red-100"
+                ? "bg-muted text-muted-foreground hover:bg-secondary"
+                : "bg-destructive/8 text-destructive hover:bg-destructive/12"
           }`}
             >
               {ppe.status}
@@ -43,7 +43,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
           {/* Informações em grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-4">
-              <div className="p-3 rounded-lg bg-white border border-border">
+              <div className="p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <ShieldCheck className="w-4 h-4" />
                   <span className="text-xs font-medium">Certificado de Aprovação</span>
@@ -51,7 +51,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
                 <p className="text-foreground font-semibold">{ppe.ca}</p>
               </div>
 
-              <div className="p-3 rounded-lg bg-white border border-border">
+              <div className="p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Factory className="w-4 h-4" />
                   <span className="text-xs font-medium">Fabricante</span>
@@ -59,7 +59,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
                 <p className="text-foreground font-semibold">{ppe.manufacturer}</p>
               </div>
 
-              <div className="p-3 rounded-lg bg-white border border-border">
+              <div className="p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Building2 className="w-4 h-4" />
                   <span className="text-xs font-medium">Empresa</span>
@@ -69,7 +69,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
             </div>
 
             <div className="space-y-4">
-              <div className="p-3 rounded-lg bg-white border border-border">
+              <div className="p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Package className="w-4 h-4" />
                   <span className="text-xs font-medium">Quantidade em Estoque</span>
@@ -77,7 +77,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
                 <p className="text-foreground font-semibold">{ppe.quantity} unidades</p>
               </div>
 
-              <div className="p-3 rounded-lg bg-white border border-border">
+              <div className="p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Package className="w-4 h-4" />
                   <span className="text-xs font-medium">Quantidade Mínima</span>
@@ -85,7 +85,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
                 <p className="text-foreground font-semibold">{ppe.minQuantity} unidades</p>
               </div>
 
-              <div className="p-3 rounded-lg bg-white border border-border">
+              <div className="p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-2 text-muted-foreground mb-1">
                   <Calendar className="w-4 h-4" />
                   <span className="text-xs font-medium">Data de Validade</span>
@@ -97,7 +97,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
 
           {/* Descrição */}
           {ppe.description && (
-            <div className="p-4 rounded-lg bg-white border border-border">
+            <div className="p-4 rounded-lg bg-card border border-border">
               <div className="flex items-center gap-2 text-muted-foreground mb-2">
                 <FileText className="w-4 h-4" />
                 <span className="text-sm font-medium">Descrição</span>
@@ -108,12 +108,12 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
 
           {/* Alerta de estoque crítico */}
           {ppe.quantity < ppe.minQuantity && !ppe.isCancelled && (
-            <div className="p-4 rounded-lg bg-red-50 border border-red-200">
+            <div className="p-4 rounded-lg bg-destructive/8 border border-destructive/25">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-red-700 flex-shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-red-700 font-semibold mb-1">Estoque Crítico</p>
-                  <p className="text-red-700/80 text-sm">
+                  <p className="text-destructive font-semibold mb-1">Estoque Crítico</p>
+                  <p className="text-destructive/80 text-sm">
                     A quantidade em estoque está abaixo do mínimo recomendado. É necessário realizar nova compra.
                   </p>
                 </div>
@@ -123,7 +123,7 @@ export function PPEDetailsModal({ ppe, onClose }: PPEDetailsModalProps) {
 
           {/* Informações de cancelamento */}
           {ppe.isCancelled && ppe.cancelReason && (
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="p-4 rounded-lg bg-muted border border-border">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                 <div>

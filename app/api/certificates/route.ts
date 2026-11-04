@@ -25,9 +25,28 @@ export async function POST(req: Request) {
     } catch (err) {
       throw new HttpError(400, err instanceof Error ? err.message : "Certificado inválido")
     }
+    const agora = Date.now()
+    if (new Date(material.info.validTo).getTime() <= agora) {
+      throw new HttpError(400, `Este certificado venceu em ${new Date(material.info.validTo).toLocaleDateString("pt-BR")}. Use o certificado atualizado.`)
+    }
+    if (new Date(material.info.validFrom).getTime() > agora) {
+      throw new HttpError(400, `Este certificado só passa a valer em ${new Date(material.info.validFrom).toLocaleDateString("pt-BR")}.`)
+    }
     const encrypted = encryptCertificateSecret({ pfxBase64: body.pfxBase64, password: body.password })
 
     const certificate = await withTransaction(async (client) => {
+      // O mesmo certificado enviado de novo: só volta a ser o padrão (sem duplicar)
+      const { rows: [existente] } = await client.query(
+        `SELECT c.id, c.name, c.fingerprint, c.valid_from, c.valid_to, c.created_at
+           FROM certificates c JOIN company_certificates cc ON cc.certificate_id = c.id
+          WHERE cc.company_id = $1 AND c.fingerprint = $2 LIMIT 1`,
+        [body.companyId, material.info.fingerprint]
+      )
+      if (existente) {
+        await client.query("UPDATE certificates SET pfx_base64_encrypted = $1 WHERE id = $2", [encrypted, existente.id])
+        await client.query("UPDATE company_certificates SET is_default = (certificate_id = $2) WHERE company_id = $1", [body.companyId, existente.id])
+        return existente
+      }
       const { rows: [cert] } = await client.query(
         `INSERT INTO certificates (name, pfx_base64_encrypted, fingerprint, valid_from, valid_to, created_by)
          VALUES ($1, $2, $3, $4, $5, $6)

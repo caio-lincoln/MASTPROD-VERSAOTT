@@ -142,13 +142,13 @@ export default function SstCadastrosPage() {
       {empresaId && (
         <>
           <ContentContainer className="border-0 bg-transparent p-0 shadow-none">
-            <div className="p-6 rounded-xl bg-white border border-border space-y-4">
+            <div className="p-6 rounded-xl bg-card border border-border space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <h3 className="text-lg font-semibold">Responsáveis pelos registros ambientais</h3>
                   <p className="text-sm text-muted-foreground">
                     Engenheiro/técnico/médico que assina o LTCAT/PGR (respReg do S-2240).
-                    {pendentes > 0 && <span className="text-amber-700"> {pendentes} importado(s) do eSocial sem nome: complete abaixo.</span>}
+                    {pendentes > 0 && <span className="text-warning"> {pendentes} importado(s) do eSocial sem nome: complete abaixo.</span>}
                   </p>
                 </div>
                 <Button
@@ -191,13 +191,13 @@ export default function SstCadastrosPage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted-foreground bg-slate-50">
+                  <thead className="text-left text-xs text-muted-foreground bg-muted">
                     <tr><th className="p-2">Nome</th><th className="p-2">CPF</th><th className="p-2">Conselho</th><th className="p-2">Situação</th><th className="p-2" /></tr>
                   </thead>
                   <tbody>
                     {responsaveis.map((r) => (
                       <tr key={r.id} className="border-t border-border">
-                        <td className="p-2">{nomePendente(r.nome) ? <span className="text-amber-700">Sem nome (importado)</span> : r.nome}</td>
+                        <td className="p-2">{nomePendente(r.nome) ? <span className="text-warning">Sem nome (importado)</span> : r.nome}</td>
                         <td className="p-2">{r.cpf}</td>
                         <td className="p-2">{r.nr_oc ? `${conselho(r.ide_oc)} ${r.nr_oc}/${r.uf_oc ?? ""}` : "-"}</td>
                         <td className="p-2">{r.ativo ? "Ativo" : "Inativo"}</td>
@@ -214,7 +214,7 @@ export default function SstCadastrosPage() {
           </ContentContainer>
 
           <ContentContainer className="border-0 bg-transparent p-0 shadow-none">
-            <div className="p-6 rounded-xl bg-white border border-border space-y-4">
+            <div className="p-6 rounded-xl bg-card border border-border space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div>
                   <h3 className="text-lg font-semibold">Ambientes de trabalho</h3>
@@ -260,7 +260,7 @@ export default function SstCadastrosPage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted-foreground bg-slate-50">
+                  <thead className="text-left text-xs text-muted-foreground bg-muted">
                     <tr><th className="p-2">Setor</th><th className="p-2">Local</th><th className="p-2">Inscrição</th><th className="p-2">S-2240</th><th className="p-2">Situação</th><th className="p-2" /></tr>
                   </thead>
                   <tbody>

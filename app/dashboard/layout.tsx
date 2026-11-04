@@ -2,13 +2,12 @@
 
 import type React from "react"
 
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { getCurrentUser, signOut } from "@/lib/auth-client"
-import { Sidebar } from "@/components/sidebar"
-import { LogOut, User } from "lucide-react"
+import { Sidebar, itemAtivo } from "@/components/sidebar"
+import { LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { ModeToggle } from "@/components/theme-toggle"
 
 export default function DashboardLayout({
   children,
@@ -16,6 +15,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const [user, setUser] = useState<{ name: string; email: string } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -23,12 +23,10 @@ export default function DashboardLayout({
     const checkUser = async () => {
       try {
         const current = await getCurrentUser()
-
         if (!current) {
           router.push("/login")
           return
         }
-
         setUser({ name: current.nome || "Usuário", email: current.email })
       } catch (error) {
         console.error("Error checking session:", error)
@@ -37,7 +35,6 @@ export default function DashboardLayout({
         setIsLoading(false)
       }
     }
-
     checkUser()
   }, [router])
 
@@ -48,50 +45,59 @@ export default function DashboardLayout({
 
   if (isLoading) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-background text-foreground">
-        Carregando...
+      <div className="h-screen w-screen flex items-center justify-center bg-background text-muted-foreground text-sm">
+        Carregando…
       </div>
     )
   }
 
   if (!user) return null
 
+  const atual = itemAtivo(pathname)
+  const iniciais = user.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("")
+
   return (
-    <div className="flex h-screen bg-background relative overflow-hidden">
-      <div className="relative z-10 flex h-full w-full">
-        <Sidebar />
+    <div className="flex h-screen bg-background overflow-hidden">
+      <Sidebar />
 
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <header className="bg-white border-b border-[#FD671A]/15 h-14 px-6 flex items-center justify-between z-20">
-            <div>
-              <h1 className="text-sm font-semibold text-foreground tracking-tight">SST System</h1>
-            </div>
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 shrink-0 bg-card/80 backdrop-blur border-b border-border px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground truncate">{atual?.label ?? "MASTPROD SST"}</p>
+            {atual?.description && <p className="text-xs text-muted-foreground truncate">{atual.description}</p>}
+          </div>
 
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3 px-3 py-1.5 rounded-md hover:bg-slate-100 transition-colors cursor-pointer">
-                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-[10px]">
-                    {user.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="text-right hidden sm:block">
-                  <p className="text-xs font-medium text-foreground">{user.name}</p>
-                </div>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 pl-3 pr-1">
+              <div className="text-right hidden sm:block leading-tight">
+                <p className="text-sm font-medium text-foreground">{user.name}</p>
+                <p className="text-xs text-muted-foreground">{user.email}</p>
               </div>
-
-              <Button
-                onClick={handleLogout}
-                variant="ghost"
-                size="icon"
-                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md w-8 h-8"
-              >
-                <LogOut className="w-4 h-4" />
-              </Button>
+              <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
+                {iniciais || "U"}
+              </div>
             </div>
-          </header>
+            <Button
+              onClick={handleLogout}
+              variant="ghost"
+              size="icon"
+              aria-label="Sair"
+              title="Sair"
+              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            >
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
+        </header>
 
-          <main className="flex-1 overflow-y-auto bg-slate-50 p-6 relative">
-             {children}
-          </main>
-        </div>
+        <main className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-8 py-8">{children}</div>
+        </main>
       </div>
     </div>
   )

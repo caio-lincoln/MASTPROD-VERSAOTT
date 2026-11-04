@@ -52,19 +52,19 @@ export function SystemStatusWidget() {
   const getStatusInfo = (status: number) => {
     switch (status) {
       case 2:
-        return { label: "Operacional", color: "bg-green-50 text-green-700 hover:bg-green-100", icon: CheckCircle2 }
+        return { label: "Operacional", color: "bg-success/8 text-success hover:bg-success/12", icon: CheckCircle2 }
       case 8:
       case 9:
-        return { label: "Indisponível", color: "bg-red-50 text-red-700 hover:bg-red-100", icon: XCircle }
+        return { label: "Indisponível", color: "bg-destructive/8 text-destructive hover:bg-destructive/12", icon: XCircle }
       case 0:
-        return { label: "Pausado", color: "bg-amber-50 text-amber-700 hover:bg-amber-100", icon: Clock }
+        return { label: "Pausado", color: "bg-warning/8 text-warning hover:bg-warning/12", icon: Clock }
       default:
-        return { label: "Desconhecido", color: "bg-slate-50 text-slate-600 hover:bg-slate-100", icon: AlertCircle }
+        return { label: "Desconhecido", color: "bg-muted text-muted-foreground hover:bg-muted", icon: AlertCircle }
     }
   }
 
   return (
-    <Card className="col-span-1 border-border bg-white shadow-none">
+    <Card className="col-span-1 border-border bg-card shadow-none">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-card-foreground">
           Status dos Serviços

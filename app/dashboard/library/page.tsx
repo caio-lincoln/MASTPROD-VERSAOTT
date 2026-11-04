@@ -235,7 +235,7 @@ export default function LibraryPage() {
 
       <ContentContainer className="border-0 bg-transparent p-0 shadow-none">
         {/* Filters */}
-        <div className="mb-6 p-4 rounded-xl bg-white border border-border">
+        <div className="mb-6 p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-2 mb-4">
             <Filter className="w-5 h-5 text-muted-foreground" />
             <span className="text-sm font-medium text-foreground">Filtros Avançados</span>
@@ -248,17 +248,17 @@ export default function LibraryPage() {
                 placeholder="Buscar documentos..."
                 value={search}
                 onChange={(e) => handleSearch(e.target.value)}
-                className="pl-10 bg-white border-border text-foreground focus-visible:ring-primary/50 transition-colors duration-200"
+                className="pl-10 bg-card border-border text-foreground focus-visible:ring-primary/50 transition-colors duration-200"
               />
             </div>
 
             <div className="relative">
               <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
               <Select value={selectedCompany} onValueChange={handleCompanyChange}>
-                <SelectTrigger className="pl-10 bg-white border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
+                <SelectTrigger className="pl-10 bg-card border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
                   <SelectValue placeholder="Filtrar por Empresa" />
                 </SelectTrigger>
-                <SelectContent className="bg-white border-border">
+                <SelectContent className="bg-card border-border">
                   <SelectItem value="all">Todas as Empresas</SelectItem>
                   {companies.map((company) => (
                     <SelectItem key={company.id} value={company.id}>
@@ -270,10 +270,10 @@ export default function LibraryPage() {
             </div>
 
             <Select value={selectedType} onValueChange={handleTypeFilter}>
-              <SelectTrigger className="bg-white border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
+              <SelectTrigger className="bg-card border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
                 <SelectValue placeholder="Tipo de Documento" />
               </SelectTrigger>
-              <SelectContent className="bg-white border-border">
+              <SelectContent className="bg-card border-border">
                 <SelectItem value="all">Todos os Tipos</SelectItem>
                 {uniqueTypes.map((type) => (
                   <SelectItem key={type} value={type}>
@@ -284,10 +284,10 @@ export default function LibraryPage() {
             </Select>
 
             <Select value={selectedCategory} onValueChange={handleCategoryFilter}>
-              <SelectTrigger className="bg-white border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
+              <SelectTrigger className="bg-card border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
                 <SelectValue placeholder="Categoria" />
               </SelectTrigger>
-              <SelectContent className="bg-white border-border">
+              <SelectContent className="bg-card border-border">
                 <SelectItem value="all">Todas as Categorias</SelectItem>
                 {uniqueCategories.map((category) => (
                   <SelectItem key={category} value={category}>
@@ -313,11 +313,11 @@ export default function LibraryPage() {
             {paginatedDocuments.map((doc) => (
               <div
                 key={doc.id}
-                className="p-4 rounded-xl bg-white border border-border hover:border-primary/50 transition-all duration-300 group shadow-sm"
+                className="p-4 rounded-xl bg-card border border-border hover:border-primary/50 transition-all duration-300 group shadow-sm"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-slate-50 text-slate-500 border border-slate-200 group-hover:bg-slate-100 group-hover:text-primary group-hover:border-slate-300 transition-colors">
+                    <div className="p-2 rounded-lg bg-muted text-muted-foreground border border-border group-hover:bg-muted group-hover:text-primary group-hover:border-border transition-colors">
                       {getFileIcon(doc.type)}
                     </div>
                     <div>
@@ -325,7 +325,7 @@ export default function LibraryPage() {
                         {doc.name}
                       </h3>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs border border-slate-200">{doc.type}</span>
+                        <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-xs border border-border">{doc.type}</span>
                         <span className="text-muted-foreground">•</span>
                         <span>{doc.size}</span>
                       </div>
@@ -337,7 +337,7 @@ export default function LibraryPage() {
                         <MoreVertical className="w-4 h-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="bg-white border-border">
+                    <DropdownMenuContent align="end" className="bg-card border-border">
                       <DropdownMenuItem onClick={() => setViewingDocument(doc)}>
                         <Eye className="w-4 h-4 mr-2" />
                         Visualizar Detalhes
@@ -369,14 +369,14 @@ export default function LibraryPage() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="px-2 py-0.5 rounded bg-slate-50 text-slate-600 text-xs border border-slate-200">{doc.category}</span>
+                  <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-xs border border-border">{doc.category}</span>
                   {doc.tags.slice(0, 2).map((tag: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded bg-slate-50 text-slate-600 text-xs border border-slate-200">
+                    <span key={i} className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-xs border border-border">
                       {tag}
                     </span>
                   ))}
                   {doc.tags.length > 2 && (
-                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs border border-slate-200">
+                    <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground text-xs border border-border">
                       +{doc.tags.length - 2}
                     </span>
                   )}
@@ -385,10 +385,10 @@ export default function LibraryPage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200 border-dashed">
-            <FileText className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-            <p className="text-slate-600 text-lg">Nenhum documento encontrado</p>
-            <p className="text-sm text-slate-500 mt-2">
+          <div className="text-center py-12 bg-muted rounded-xl border border-border border-dashed">
+            <FileText className="w-16 h-16 text-muted-foreground/80 mx-auto mb-4" />
+            <p className="text-muted-foreground text-lg">Nenhum documento encontrado</p>
+            <p className="text-sm text-muted-foreground mt-2">
               Tente ajustar os filtros ou fazer uma nova busca
             </p>
           </div>

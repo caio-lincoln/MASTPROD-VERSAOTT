@@ -51,7 +51,7 @@ export function TrainingDetailsModal({ training, open, onClose }: TrainingDetail
 
         <div className="space-y-6 mt-4">
           {/* Informações Gerais */}
-          <div className="bg-white border border-border rounded-lg p-4">
+          <div className="bg-card border border-border rounded-lg p-4">
             <h3 className="text-lg font-semibold text-foreground mb-4">Informações Gerais</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-center gap-3">
@@ -105,7 +105,7 @@ export function TrainingDetailsModal({ training, open, onClose }: TrainingDetail
 
           {/* Funcionários Vinculados */}
           {training.employees && training.employees.length > 0 && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+            <div className="bg-muted border border-border rounded-lg p-4">
               <div className="flex items-center gap-2 mb-4">
                 <Users className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold text-foreground">
@@ -127,7 +127,7 @@ export function TrainingDetailsModal({ training, open, onClose }: TrainingDetail
 
           {/* Empresa Responsável (Single) */}
           {training.companyName && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+            <div className="bg-muted border border-border rounded-lg p-4">
               <div className="flex items-center gap-2 mb-4">
                 <Building2 className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold text-foreground">Empresa Responsável</h3>
@@ -140,7 +140,7 @@ export function TrainingDetailsModal({ training, open, onClose }: TrainingDetail
 
           {/* Empresas Vinculadas (Plural) */}
           {training.companies && training.companies.length > 0 && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+            <div className="bg-muted border border-border rounded-lg p-4">
               <div className="flex items-center gap-2 mb-4">
                 <Building2 className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold text-foreground">
@@ -149,7 +149,7 @@ export function TrainingDetailsModal({ training, open, onClose }: TrainingDetail
               </div>
               <div className="space-y-3">
                 {training.companies.map((company: any) => (
-                  <div key={company.id} className="p-3 bg-white rounded-lg border border-slate-200">
+                  <div key={company.id} className="p-3 bg-card rounded-lg border border-border">
                     <p className="text-foreground font-medium">{company.name}</p>
                     <p className="text-sm text-muted-foreground">CNPJ: {company.cnpj}</p>
                   </div>

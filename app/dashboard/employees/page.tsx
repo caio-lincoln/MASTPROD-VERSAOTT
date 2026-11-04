@@ -3,7 +3,8 @@
 import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Plus, Search, Mail, Phone, Briefcase, Eye, Edit, Trash2, Building2, Filter, Download } from "lucide-react"
+import { Plus, Search, Eye, Edit, Trash2, Building2, Download } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { EmployeeModal } from "@/components/employee-modal"
 import { EmployeeDetailsModal } from "@/components/employee-details-modal"
 import { EmployeeCancelModal } from "@/components/employee-cancel-modal"
@@ -11,7 +12,7 @@ import EsocialImportModal from "@/components/esocial-import-modal"
 import { Pagination } from "@/components/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { db } from "@/lib/data-client"
-import { DashboardHeader, ContentContainer, StatusBadge } from "../esocial/components/visual-components"
+import { DashboardHeader, StatusBadge } from "../esocial/components/visual-components"
 
 type EmployeeRow = {
   id: string
@@ -31,11 +32,35 @@ type EmployeeRow = {
 
 type CompanyRow = { id: string; razao_social: string }
 
-const ITEMS_PER_PAGE = 10
+const mapear = (f: EmployeeRow) => ({
+  id: f.id,
+  name: f.nome,
+  email: f.email || "",
+  phone: f.telefone || "",
+  position: f.cargo || "",
+  department: f.departamento || "",
+  status: f.status === "ativo" ? "Ativo" : f.status === "inativo" ? "Inativo" : "Cancelado",
+  companyId: f.empresa_id,
+  cpf: f.cpf,
+  admission: f.data_admissao || "",
+  matricula: f.matricula_esocial || "",
+  birthDate: f.data_nascimento || "",
+  address: f.endereco || "",
+})
+
+const fmtCpf = (cpf: string) => {
+  const d = String(cpf || "").replace(/\D/g, "")
+  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : cpf
+}
+const fmtData = (d: string) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—")
+const normalizar = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+const ITEMS_PER_PAGE = 25
 
 export default function EmployeesPage() {
   const [search, setSearch] = useState("")
   const [companyFilter, setCompanyFilter] = useState<string>("all")
+  const [statusFilter, setStatusFilter] = useState<"Ativo" | "Inativo" | "todos">("Ativo")
   const [modalOpen, setModalOpen] = useState(false)
   const [employees, setEmployees] = useState<any[]>([])
   const [currentPage, setCurrentPage] = useState(1)
@@ -54,22 +79,8 @@ export default function EmployeesPage() {
       setError(null)
       const { data: empresas } = await db.from("empresas").select("id, razao_social")
       setCompanies((empresas as CompanyRow[]).map((e) => ({ id: e.id, name: e.razao_social })))
-      const { data: funcionarios } = await db.from("funcionarios").select("*")
-      const mapped = (funcionarios as EmployeeRow[]).map((f) => ({
-        id: f.id,
-        name: f.nome,
-        email: f.email || "",
-        phone: f.telefone || "",
-        position: f.cargo || "",
-        department: f.departamento || "",
-        status: f.status === "ativo" ? "Ativo" : f.status === "inativo" ? "Inativo" : "Cancelado",
-        companyId: f.empresa_id,
-        cpf: f.cpf,
-        admission: f.data_admissao || "",
-        matricula: f.matricula_esocial || "",
-        birthDate: f.data_nascimento || "",
-        address: f.endereco || "",
-      }))
+      const { data: funcionarios } = await db.from("funcionarios").select("*").order("nome")
+      const mapped = (funcionarios as EmployeeRow[]).map(mapear)
       setEmployees(mapped)
       setLoading(false)
     }
@@ -77,17 +88,29 @@ export default function EmployeesPage() {
   }, [reloadKey])
 
   const filteredEmployees = useMemo(() => {
+    const q = normalizar(search.trim())
+    const qDigitos = search.replace(/\D/g, "")
     return employees.filter((e) => {
       const matchesSearch =
-        e.name.toLowerCase().includes(search.toLowerCase()) ||
-        e.email.toLowerCase().includes(search.toLowerCase()) ||
-        e.position.toLowerCase().includes(search.toLowerCase())
-
+        !q ||
+        normalizar(e.name).includes(q) ||
+        normalizar(e.position).includes(q) ||
+        normalizar(e.matricula).includes(q) ||
+        (qDigitos.length >= 3 && String(e.cpf).includes(qDigitos))
       const matchesCompany = companyFilter === "all" || e.companyId === companyFilter
-
-      return matchesSearch && matchesCompany
+      const matchesStatus = statusFilter === "todos" || e.status === statusFilter
+      return matchesSearch && matchesCompany && matchesStatus
     })
-  }, [employees, search, companyFilter])
+  }, [employees, search, companyFilter, statusFilter])
+
+  const contagem = useMemo(() => {
+    const base = employees.filter((e) => companyFilter === "all" || e.companyId === companyFilter)
+    return {
+      Ativo: base.filter((e) => e.status === "Ativo").length,
+      Inativo: base.filter((e) => e.status === "Inativo").length,
+      todos: base.length,
+    }
+  }, [employees, companyFilter])
 
   const totalPages = Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE)
 
@@ -122,22 +145,8 @@ export default function EmployeesPage() {
       endereco: data.address,
     })
     setModalOpen(false)
-    const { data: funcionarios } = await db.from("funcionarios").select("*")
-    const mapped = (funcionarios as EmployeeRow[]).map((f) => ({
-      id: f.id,
-      name: f.nome,
-      email: f.email || "",
-      phone: f.telefone || "",
-      position: f.cargo || "",
-      department: f.departamento || "",
-      status: f.status === "ativo" ? "Ativo" : f.status === "inativo" ? "Inativo" : "Cancelado",
-      companyId: f.empresa_id,
-      cpf: f.cpf,
-      admission: f.data_admissao || "",
-      matricula: f.matricula_esocial || "",
-      birthDate: f.data_nascimento || "",
-      address: f.endereco || "",
-    }))
+    const { data: funcionarios } = await db.from("funcionarios").select("*").order("nome")
+    const mapped = (funcionarios as EmployeeRow[]).map(mapear)
     setEmployees(mapped)
   }
 
@@ -160,22 +169,8 @@ export default function EmployeesPage() {
       })
       .eq("id", editingEmployee.id)
     setEditingEmployee(null)
-    const { data: funcionarios } = await db.from("funcionarios").select("*")
-    const mapped = (funcionarios as EmployeeRow[]).map((f) => ({
-      id: f.id,
-      name: f.nome,
-      email: f.email || "",
-      phone: f.telefone || "",
-      position: f.cargo || "",
-      department: f.departamento || "",
-      status: f.status === "ativo" ? "Ativo" : f.status === "inativo" ? "Inativo" : "Cancelado",
-      companyId: f.empresa_id,
-      cpf: f.cpf,
-      admission: f.data_admissao || "",
-      matricula: f.matricula_esocial || "",
-      birthDate: f.data_nascimento || "",
-      address: f.endereco || "",
-    }))
+    const { data: funcionarios } = await db.from("funcionarios").select("*").order("nome")
+    const mapped = (funcionarios as EmployeeRow[]).map(mapear)
     setEmployees(mapped)
   }
 
@@ -183,22 +178,8 @@ export default function EmployeesPage() {
     if (!cancelingEmployee) return
     await db.from("funcionarios").update({ status: "cancelado" }).eq("id", cancelingEmployee.id)
     setCancelingEmployee(null)
-    const { data: funcionarios } = await db.from("funcionarios").select("*")
-    const mapped = (funcionarios as EmployeeRow[]).map((f) => ({
-      id: f.id,
-      name: f.nome,
-      email: f.email || "",
-      phone: f.telefone || "",
-      position: f.cargo || "",
-      department: f.departamento || "",
-      status: f.status === "ativo" ? "Ativo" : f.status === "inativo" ? "Inativo" : "Cancelado",
-      companyId: f.empresa_id,
-      cpf: f.cpf,
-      admission: f.data_admissao || "",
-      matricula: f.matricula_esocial || "",
-      birthDate: f.data_nascimento || "",
-      address: f.endereco || "",
-    }))
+    const { data: funcionarios } = await db.from("funcionarios").select("*").order("nome")
+    const mapped = (funcionarios as EmployeeRow[]).map(mapear)
     setEmployees(mapped)
   }
 
@@ -207,142 +188,162 @@ export default function EmployeesPage() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 pb-10">
-      <DashboardHeader 
-        title="Funcionários" 
-        subtitle="Gestão de colaboradores e vínculos"
-      >
-        <Button variant="outline" onClick={() => setImportOpen(true)} className="bg-white border-border">
-          <Download className="w-4 h-4 mr-2" />
+    <div className="space-y-6">
+      <DashboardHeader title="Funcionários" subtitle="Trabalhadores das empresas, com vínculos e matrículas vindos do eSocial.">
+        <Button variant="outline" onClick={() => setImportOpen(true)}>
+          <Download className="w-4 h-4" />
           Importar do eSocial
         </Button>
-        <Button onClick={() => setModalOpen(true)} className="bg-primary hover:bg-primary/90 text-primary-foreground transition-colors duration-200">
-          <Plus className="w-4 h-4 mr-2" />
-          Novo Funcionário
+        <Button onClick={() => setModalOpen(true)}>
+          <Plus className="w-4 h-4" />
+          Novo funcionário
         </Button>
       </DashboardHeader>
 
-      <ContentContainer className="border-0 bg-transparent p-0 shadow-none">
-        <div className="flex flex-col md:flex-row gap-4 mb-6">
+      <div className="bg-card border border-border rounded-xl shadow-card overflow-hidden">
+        <div className="p-4 border-b border-border flex flex-col lg:flex-row gap-3 lg:items-center">
+          <div className="inline-flex rounded-lg bg-muted p-1 shrink-0">
+            {([
+              ["Ativo", "Ativos"],
+              ["Inativo", "Inativos"],
+              ["todos", "Todos"],
+            ] as const).map(([v, rotulo]) => (
+              <button
+                key={v}
+                onClick={() => {
+                  setStatusFilter(v)
+                  setCurrentPage(1)
+                }}
+                className={cn(
+                  "px-3 h-8 rounded-md text-sm transition-colors",
+                  statusFilter === v ? "bg-card text-foreground font-medium shadow-card" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {rotulo} <span className="tabular-nums text-muted-foreground">{contagem[v]}</span>
+              </button>
+            ))}
+          </div>
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nome, cargo ou email..."
+              placeholder="Buscar por nome, CPF, matrícula ou cargo"
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10 bg-white border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/20 focus:border-primary transition-all duration-200"
+              className="pl-9"
             />
           </div>
-          <Select value={companyFilter} onValueChange={handleCompanyFilter}>
-            <SelectTrigger className="w-full md:w-[250px] bg-white border-border text-foreground">
-              <Building2 className="w-4 h-4 mr-2 text-muted-foreground" />
-              <SelectValue placeholder="Filtrar por empresa" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover border-border text-popover-foreground">
-              <SelectItem value="all">Todas as empresas</SelectItem>
-              {companies.map((company) => (
-                <SelectItem key={company.id} value={company.id}>
-                  {company.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {companies.length > 1 && (
+            <Select value={companyFilter} onValueChange={handleCompanyFilter}>
+              <SelectTrigger className="w-full lg:w-[260px]">
+                <Building2 className="w-4 h-4 text-muted-foreground" />
+                <SelectValue placeholder="Filtrar por empresa" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as empresas</SelectItem>
+                {companies.map((company) => (
+                  <SelectItem key={company.id} value={company.id}>
+                    {company.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {loading ? (
-          <div className="text-center py-20">
-            <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-muted-foreground animate-pulse">Carregando funcionários...</p>
+          <p className="px-6 py-16 text-center text-sm text-muted-foreground">Carregando funcionários…</p>
+        ) : !filteredEmployees.length ? (
+          <div className="px-6 py-16 text-center">
+            <p className="text-sm font-medium text-foreground">Nenhum funcionário encontrado</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {employees.length ? "Ajuste a busca ou os filtros." : "Importe os trabalhadores a partir dos arquivos baixados do eSocial."}
+            </p>
           </div>
         ) : (
-          <div className="grid gap-4">
-            {paginatedEmployees.map((employee) => (
-              <div
-                key={employee.id}
-                className="bg-white p-5 rounded-lg hover:shadow-md transition-all duration-300 group border border-border"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-lg font-bold text-slate-600 group-hover:bg-primary/5 group-hover:border-primary/20 group-hover:text-primary transition-all">
-                      {employee.name.substring(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">{employee.name}</h3>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Briefcase className="w-3 h-3" />
-                        <span>{employee.position}</span>
-                        <span className="w-1 h-1 rounded-full bg-border" />
-                        <span>{employee.department}</span>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm tabular-nums">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-[0.04em] text-muted-foreground bg-muted/60">
+                  <th className="px-5 py-3 font-medium">Nome</th>
+                  <th className="px-3 py-3 font-medium">CPF</th>
+                  <th className="px-3 py-3 font-medium">Matrícula</th>
+                  <th className="px-3 py-3 font-medium">Cargo</th>
+                  {companies.length > 1 && <th className="px-3 py-3 font-medium">Empresa</th>}
+                  <th className="px-3 py-3 font-medium">Admissão</th>
+                  <th className="px-3 py-3 font-medium">Situação</th>
+                  <th className="px-5 py-3 font-medium text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {paginatedEmployees.map((employee) => (
+                  <tr key={employee.id} className="hover:bg-muted/40">
+                    <td className="px-5 py-3">
+                      <button onClick={() => setViewingEmployee(employee)} className="font-medium text-foreground hover:text-brand-strong text-left">
+                        {employee.name}
+                      </button>
+                    </td>
+                    <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">{fmtCpf(employee.cpf)}</td>
+                    <td className="px-3 py-3 text-foreground">{employee.matricula || "—"}</td>
+                    <td className="px-3 py-3 text-muted-foreground max-w-[220px] truncate" title={employee.position}>
+                      {employee.position || "—"}
+                    </td>
+                    {companies.length > 1 && (
+                      <td className="px-3 py-3 text-muted-foreground max-w-[200px] truncate">{getCompanyName(employee.companyId)}</td>
+                    )}
+                    <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">{fmtData(employee.admission)}</td>
+                    <td className="px-3 py-3">
+                      <StatusBadge status={employee.status} />
+                    </td>
+                    <td className="px-5 py-3">
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="icon-sm" title="Detalhes" aria-label="Detalhes" onClick={() => setViewingEmployee(employee)}>
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title="Editar"
+                          aria-label="Editar"
+                          onClick={() => {
+                            setEditingEmployee(employee)
+                            setModalOpen(true)
+                          }}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        {employee.status !== "Cancelado" && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            title="Inativar"
+                            aria-label="Inativar"
+                            className="hover:text-destructive hover:bg-destructive/8"
+                            onClick={() => setCancelingEmployee(employee)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
-                    </div>
-                  </div>
-                  <StatusBadge status={employee.status} />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4 border-y border-border/50 mb-4 bg-slate-50 rounded-lg px-4 mx-[-0.5rem]">
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground truncate" title={employee.email}>{employee.email || "Sem email"}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Phone className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">{employee.phone || "Sem telefone"}</span>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground hover:text-foreground hover:bg-slate-100"
-                    onClick={() => {
-                      setViewingEmployee(employee)
-                    }}
-                  >
-                    <Eye className="w-4 h-4 mr-2" />
-                    Detalhes
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground hover:text-primary hover:bg-[#FFE2CF]"
-                    onClick={() => {
-                      setEditingEmployee(employee)
-                      setModalOpen(true)
-                    }}
-                  >
-                    <Edit className="w-4 h-4 mr-2" />
-                    Editar
-                  </Button>
-                  {employee.status !== "Cancelado" && (
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="text-muted-foreground hover:text-red-700 hover:bg-red-50"
-                      onClick={() => {
-                        setCancelingEmployee(employee)
-                      }}
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Inativar
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
 
-        <div className="mt-6">
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-            itemsPerPage={ITEMS_PER_PAGE}
-            totalItems={filteredEmployees.length}
-          />
-        </div>
-      </ContentContainer>
+        {filteredEmployees.length > ITEMS_PER_PAGE && (
+          <div className="px-5 py-3 border-t border-border">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              itemsPerPage={ITEMS_PER_PAGE}
+              totalItems={filteredEmployees.length}
+            />
+          </div>
+        )}
+      </div>
 
       <EsocialImportModal
         isOpen={importOpen}

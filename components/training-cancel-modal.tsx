@@ -25,11 +25,11 @@ export function TrainingCancelModal({ open, onClose, onConfirm }: TrainingCancel
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="bg-white border-border text-foreground max-w-md sm:rounded-lg shadow-sm">
+      <DialogContent className="bg-card border-border text-foreground max-w-md sm:rounded-lg shadow-sm">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-red-50 rounded-lg">
-              <AlertTriangle className="w-6 h-6 text-red-700" />
+            <div className="p-2 bg-destructive/8 rounded-lg">
+              <AlertTriangle className="w-6 h-6 text-destructive" />
             </div>
             <DialogTitle className="text-xl font-bold">Cancelar Treinamento</DialogTitle>
           </div>
@@ -49,7 +49,7 @@ export function TrainingCancelModal({ open, onClose, onConfirm }: TrainingCancel
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Descreva o motivo do cancelamento..."
-              className="bg-white border-border text-foreground resize-none"
+              className="bg-card border-border text-foreground resize-none"
               required
             />
           </div>

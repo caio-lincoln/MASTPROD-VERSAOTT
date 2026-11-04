@@ -355,10 +355,10 @@ export default function CompaniesPage() {
               placeholder="Buscar empresas por nome ou CNPJ..."
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10 bg-white border-border text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
+              className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all duration-200"
             />
           </div>
-          <Button variant="outline" className="border-border bg-white text-muted-foreground hover:bg-slate-50 hover:text-foreground">
+          <Button variant="outline" className="border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground">
             <Filter className="w-4 h-4 mr-2" />
             Filtros
           </Button>
@@ -372,7 +372,7 @@ export default function CompaniesPage() {
           )}
           
           {error && (
-            <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 mb-4">
+            <div className="p-4 rounded-lg bg-destructive/8 border border-destructive/25 text-destructive mb-4">
               {error}
             </div>
           )}
@@ -381,11 +381,11 @@ export default function CompaniesPage() {
             {paginatedCompanies.map((company) => (
               <div
                 key={company.id}
-                className="p-5 rounded-xl bg-white border border-border/50 hover:border-primary/30 hover:shadow-sm transition-all duration-300 group"
+                className="p-5 rounded-xl bg-card border border-border/50 hover:border-primary/30 hover:shadow-sm transition-all duration-300 group"
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
                   <div className="flex items-start gap-4">
-                    <div className="p-3 rounded-xl bg-slate-50 border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-colors">
+                    <div className="p-3 rounded-xl bg-muted border border-border group-hover:border-primary/30 group-hover:bg-primary/10 transition-colors">
                       <Building2 className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                     <div>

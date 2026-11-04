@@ -78,15 +78,15 @@ const EventS1000Modal = ({ isOpen, onClose, companies, onSuccess }: { isOpen: bo
 
   return (
       <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-        <div className="bg-white border border-border rounded-lg max-w-md w-full p-6 shadow-sm">
+        <div className="bg-card border border-border rounded-lg max-w-md w-full p-6 shadow-sm">
           <h3 className="text-xl font-bold text-foreground mb-4">Gerar S-1000</h3>
           <p className="text-sm text-muted-foreground mb-4">Selecione a empresa para gerar o evento inicial S-1000.</p>
           
           {error && (
-            <Alert className="mb-4 bg-red-50 border-red-200">
-              <AlertCircle className="h-4 w-4 text-red-700" />
-              <AlertTitle className="text-red-700">Erro de Validação</AlertTitle>
-              <AlertDescription className="text-red-700 text-sm whitespace-pre-line mt-1">{error}</AlertDescription>
+            <Alert className="mb-4 bg-destructive/8 border-destructive/25">
+              <AlertCircle className="h-4 w-4 text-destructive" />
+              <AlertTitle className="text-destructive">Erro de Validação</AlertTitle>
+              <AlertDescription className="text-destructive text-sm whitespace-pre-line mt-1">{error}</AlertDescription>
             </Alert>
           )}
 
@@ -94,7 +94,7 @@ const EventS1000Modal = ({ isOpen, onClose, companies, onSuccess }: { isOpen: bo
             <div className="space-y-2">
               <Label className="text-muted-foreground">Selecione a Empresa</Label>
               <Select value={selectedCompany} onValueChange={setSelectedCompany}>
-                <SelectTrigger className="w-full bg-white border-border text-foreground">
+                <SelectTrigger className="w-full bg-card border-border text-foreground">
                   <SelectValue placeholder="Selecione..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -106,7 +106,7 @@ const EventS1000Modal = ({ isOpen, onClose, companies, onSuccess }: { isOpen: bo
             </div>
 
             <div className="flex justify-end gap-2 mt-6">
-              <Button variant="outline" onClick={onClose} disabled={loading} className="border-border text-muted-foreground hover:bg-slate-50 bg-white">
+              <Button variant="outline" onClick={onClose} disabled={loading} className="border-border text-muted-foreground hover:bg-muted bg-card">
                 Cancelar
               </Button>
               <Button onClick={handleCreate} disabled={!selectedCompany || loading} className="bg-primary hover:bg-primary/90 text-primary-foreground">
@@ -315,13 +315,13 @@ export default function ESocialContent({ environment }: { environment: "producti
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Enviado":
-        return "bg-green-50 text-green-700"
+        return "bg-success/8 text-success"
       case "Pendente":
-        return "bg-amber-50 text-amber-700"
+        return "bg-warning/8 text-warning"
       case "Erro":
-        return "bg-red-50 text-red-700"
+        return "bg-destructive/8 text-destructive"
       default:
-        return "bg-slate-100 text-slate-600"
+        return "bg-muted text-muted-foreground"
     }
   }
 
@@ -364,12 +364,10 @@ export default function ESocialContent({ environment }: { environment: "producti
       const defaultCert = await getDefaultCompanyCertificate(event.companyId)
       setSendModalDefaultCertificate(defaultCert)
 
-      if (event.certificateId) {
-        setSelectedCertificateId(event.certificateId)
-      } else if (defaultCert) {
-        setSelectedCertificateId(defaultCert.id)
-        setUseDefaultCertificate(true)
-      }
+      // Certificado ativo (mesma regra do servidor): o padrão vigente; vencido o padrão, outro vigente
+      const vigentes = certificates.filter((c) => !c.valid_to || new Date(c.valid_to).getTime() > Date.now())
+      const ativo = vigentes.find((c) => c.id === defaultCert?.id) ?? vigentes.sort((a, b) => String(b.valid_to ?? "").localeCompare(String(a.valid_to ?? "")))[0]
+      if (ativo) setSelectedCertificateId(ativo.id)
     } catch (error: any) {
       setSendError(error.message || "Erro ao carregar certificados da empresa.")
     }
@@ -385,11 +383,12 @@ export default function ESocialContent({ environment }: { environment: "producti
       setSendError(null)
 
       if (!selectedCertificateId) {
-        setSendError("Selecione um certificado para envio.")
+        setSendError("A empresa não tem certificado digital ativo. Cadastre-o em Configurações.")
         setSendLoading(false)
         return
       }
 
+      // O servidor usa automaticamente o certificado ativo da empresa
       const result: ESocialTransmissionResponse = await transmitEvent({
         eventId: sendModalEvent.id,
         certificateId: selectedCertificateId,
@@ -564,7 +563,7 @@ export default function ESocialContent({ environment }: { environment: "producti
     const canConsult = event.protocol && (event.status === "Enviado" || event.status === "Processando")
 
     return (
-      <div key={event.id} className="bg-white border border-border rounded-lg p-5 group hover:border-primary/30 transition-all duration-300 shadow-sm">
+      <div key={event.id} className="bg-card border border-border rounded-lg p-5 group hover:border-primary/30 transition-all duration-300 shadow-sm">
         <div className="flex items-start justify-between mb-4">
           <div className="flex-1">
             <h4 className="font-bold text-foreground mb-1.5 text-lg group-hover:text-primary transition-colors">{event.employee}</h4>
@@ -576,7 +575,7 @@ export default function ESocialContent({ environment }: { environment: "producti
           <StatusBadge status={event.status} />
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4 bg-slate-50 p-2 rounded-lg border border-border">
+        <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4 bg-muted p-2 rounded-lg border border-border">
           <div className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-primary" />
             <span>{event.date}</span>
@@ -593,16 +592,16 @@ export default function ESocialContent({ environment }: { environment: "producti
         </div>
 
         {event.protocol && (
-          <div className="text-xs text-muted-foreground mb-4 font-mono bg-slate-50 p-1.5 rounded border border-border inline-block">
+          <div className="text-xs text-muted-foreground mb-4 font-mono bg-muted p-1.5 rounded border border-border inline-block">
             Protocolo: {event.protocol}
           </div>
         )}
 
         {hasError && (
-          <Alert className="mb-4 bg-red-50 border-red-200">
-            <AlertCircle className="h-4 w-4 text-red-700" />
-            <AlertTitle className="text-red-700 text-xs font-bold">Erro no envio</AlertTitle>
-            <AlertDescription className="text-red-700 text-xs mt-1">{event.errorMessage}</AlertDescription>
+          <Alert className="mb-4 bg-destructive/8 border-destructive/25">
+            <AlertCircle className="h-4 w-4 text-destructive" />
+            <AlertTitle className="text-destructive text-xs font-bold">Erro no envio</AlertTitle>
+            <AlertDescription className="text-destructive text-xs mt-1">{event.errorMessage}</AlertDescription>
           </Alert>
         )}
 
@@ -610,7 +609,7 @@ export default function ESocialContent({ environment }: { environment: "producti
           <Button
             size="sm"
             variant="ghost"
-            className="text-muted-foreground hover:text-foreground hover:bg-slate-100 h-8"
+            className="text-muted-foreground hover:text-foreground hover:bg-muted h-8"
             onClick={() => setDetailsModal(event)}
           >
             <Eye className="w-3.5 h-3.5 mr-1.5" />
@@ -621,7 +620,7 @@ export default function ESocialContent({ environment }: { environment: "producti
             <>
               <Button
                 size="sm"
-                className="bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 h-8"
+                className="bg-warning/8 text-warning hover:bg-warning/12 border border-warning/30 h-8"
                 onClick={() => handleGenerateXML(event)}
               >
                 <FileCode className="w-3.5 h-3.5 mr-1.5" />
@@ -629,7 +628,7 @@ export default function ESocialContent({ environment }: { environment: "producti
               </Button>
               <Button
                 size="sm"
-                className="bg-[#FFE2CF] text-[#E85C14] hover:bg-[#FFD6B3] border border-[#FD671A]/20 h-8"
+                className="bg-brand-soft text-brand-strong hover:bg-brand/15 border border-brand/20 h-8"
                 onClick={() => handleSendEventClick(event)}
               >
                 <Send className="w-3.5 h-3.5 mr-1.5" />
@@ -641,7 +640,7 @@ export default function ESocialContent({ environment }: { environment: "producti
           {canConsult && (
             <Button
               size="sm"
-              className="bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 h-8"
+              className="bg-warning/8 text-warning hover:bg-warning/12 border border-warning/30 h-8"
               onClick={() => handleConsultProcessing(event)}
             >
               <Clock className="w-3.5 h-3.5 mr-1.5" />
@@ -653,7 +652,7 @@ export default function ESocialContent({ environment }: { environment: "producti
             <Button
               size="sm"
               variant="ghost"
-              className="text-muted-foreground hover:text-foreground hover:bg-slate-100 h-8"
+              className="text-muted-foreground hover:text-foreground hover:bg-muted h-8"
               onClick={() => handleDownloadXML(event)}
             >
               <Download className="w-3.5 h-3.5 mr-1.5" />
@@ -664,7 +663,7 @@ export default function ESocialContent({ environment }: { environment: "producti
           {hasError && (
             <Button
               size="sm"
-              className="bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 h-8"
+              className="bg-warning/8 text-warning hover:bg-warning/12 border border-warning/30 h-8"
               onClick={() => handleResendEventClick(event)}
             >
               <Send className="w-3.5 h-3.5 mr-1.5" />
@@ -676,7 +675,7 @@ export default function ESocialContent({ environment }: { environment: "producti
              <Button
               size="sm"
               variant="ghost"
-              className="text-red-700 hover:text-red-800 hover:bg-red-50 h-8 px-2"
+              className="text-destructive hover:text-destructive hover:bg-destructive/8 h-8 px-2"
               onClick={() => handleDeleteEvent(event)}
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -696,21 +695,21 @@ export default function ESocialContent({ environment }: { environment: "producti
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-12">
       <DashboardHeader 
-        title="eSocial Pro" 
+        title="Eventos SST" 
         subtitle="Gestão de Eventos e Transmissão Governamental"
       >
         <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="hidden md:flex h-8 bg-white border-border text-muted-foreground hover:bg-slate-50 hover:text-foreground">
+            <Button variant="outline" size="sm" className="hidden md:flex h-8 bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground">
                 <Calendar className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
                 Últimos 30 dias
             </Button>
             {environment === "production" ? (
-              <span className="text-xs px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 flex items-center h-8 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 mr-2 animate-pulse"></span>
+              <span className="text-xs px-3 py-1 rounded-full bg-destructive/8 text-destructive border border-destructive/25 flex items-center h-8 font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-destructive mr-2 animate-pulse"></span>
                   Ambiente de PRODUÇÃO
               </span>
             ) : (
-              <span className="text-xs px-3 py-1 rounded-full bg-[#FFE2CF] text-primary border border-[#FD671A]/20 flex items-center h-8">
+              <span className="text-xs px-3 py-1 rounded-full bg-brand-soft text-primary border border-brand/20 flex items-center h-8">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary mr-2 animate-pulse"></span>
                   Produção Restrita (testes)
               </span>
@@ -734,7 +733,7 @@ export default function ESocialContent({ environment }: { environment: "producti
           icon={AlertTriangle} 
           trend="-5% essa semana" 
           trendUp={true}
-          className="bg-red-50 border-red-200"
+          className="bg-destructive/8 border-destructive/25"
           description="Eventos retornados com erro pelo governo"
         />
         <KpiCard 
@@ -748,35 +747,35 @@ export default function ESocialContent({ environment }: { environment: "producti
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="border-b border-white/5 mb-6">
+        <div className="border-b border-border mb-6">
             <TabsList className="bg-transparent p-0 h-auto gap-6 justify-start w-full overflow-x-auto">
             <TabsTrigger 
                 value="overview" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-primary transition-all hover:text-white"
+                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
             >
                 Visão Geral
             </TabsTrigger>
             <TabsTrigger 
                 value="s2240" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-primary transition-all hover:text-white"
+                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
             >
                 S-2240 (Riscos)
             </TabsTrigger>
             <TabsTrigger 
                 value="s2220" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-primary transition-all hover:text-white"
+                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
             >
                 S-2220 (ASO)
             </TabsTrigger>
             <TabsTrigger 
                 value="s2210" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-primary transition-all hover:text-white"
+                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
             >
                 S-2210 (CAT)
             </TabsTrigger>
             <TabsTrigger 
                 value="mandatory" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-primary transition-all hover:text-white"
+                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
             >
                 Obrigatórios
             </TabsTrigger>
@@ -803,7 +802,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                   placeholder="Buscar empresas vinculadas..."
                   value={companySearch}
                   onChange={(e) => handleCompanySearch(e.target.value)}
-                  className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                 />
               </div>
               
@@ -812,15 +811,15 @@ export default function ESocialContent({ environment }: { environment: "producti
                   paginatedLinkedCompanies.map((company) => (
                     <div
                       key={company.id}
-                      className="flex items-center gap-4 p-4 rounded-xl bg-white border border-border hover:border-primary/30 hover:bg-slate-50 transition-all duration-300 group"
+                      className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-muted transition-all duration-300 group"
                     >
-                      <div className="p-3 rounded-lg bg-[#FFE2CF] border border-[#FD671A]/20 group-hover:scale-105 transition-transform">
+                      <div className="p-3 rounded-lg bg-brand-soft border border-brand/20 group-hover:scale-105 transition-transform">
                         <Building2 className="w-6 h-6 text-primary" />
                       </div>
                       <div className="flex-1">
                         <h4 className="font-bold text-foreground text-lg">{company.razao_social}</h4>
                         <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                          <span className="bg-slate-100 px-1.5 py-0.5 rounded text-xs font-mono border border-slate-200">{company.cnpj}</span>
+                          <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono border border-border">{company.cnpj}</span>
                           <span>•</span>
                           <span>{company.total_funcionarios || 0} funcionários</span>
                           <span>•</span>
@@ -839,7 +838,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                           size="sm"
                           variant="ghost"
                           onClick={() => handleUnlinkCompany(company.id)}
-                          className="text-red-700 hover:text-red-800 hover:bg-red-50"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/8"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -847,7 +846,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                     <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
                     {companySearch ? "Nenhuma empresa encontrada" : "Nenhuma empresa vinculada"}
                   </div>
@@ -874,20 +873,20 @@ export default function ESocialContent({ environment }: { environment: "producti
                 { title: "S-2220 - ASO", events: s2220Events, icon: Activity, color: "text-info" },
                 { title: "S-2210 - CAT", events: s2210Events, icon: AlertCircle, color: "text-destructive" }
              ].map((item, idx) => (
-                <div key={idx} className="bg-white border border-border rounded-lg p-5 hover:border-primary/30 hover:shadow-sm transition-all duration-300">
+                <div key={idx} className="bg-card border border-border rounded-lg p-5 hover:border-primary/30 hover:shadow-sm transition-all duration-300">
                     <div className="flex items-center justify-between mb-3">
                         <h4 className="text-sm font-medium text-muted-foreground">{item.title}</h4>
                         <item.icon className={`w-4 h-4 ${item.color}`} />
                     </div>
                 <div className="text-2xl font-bold text-foreground mb-3">{item.events.length}</div>
                 <div className="flex gap-3 text-xs">
-                    <span className="flex items-center gap-1 text-success bg-white px-2 py-0.5 rounded-full border border-border">
+                    <span className="flex items-center gap-1 text-success bg-card px-2 py-0.5 rounded-full border border-border">
                         <CheckCircle2 className="w-3 h-3 text-success" />
-                        <span className="text-slate-600">{item.events.filter((e) => e.status === "Enviado").length}</span>
+                        <span className="text-muted-foreground">{item.events.filter((e) => e.status === "Enviado").length}</span>
                     </span>
-                    <span className="flex items-center gap-1 text-destructive bg-white px-2 py-0.5 rounded-full border border-border">
+                    <span className="flex items-center gap-1 text-destructive bg-card px-2 py-0.5 rounded-full border border-border">
                         <XCircle className="w-3 h-3 text-destructive" />
-                        <span className="text-slate-600">{item.events.filter((e) => e.status === "Erro").length}</span>
+                        <span className="text-muted-foreground">{item.events.filter((e) => e.status === "Erro").length}</span>
                     </span>
                 </div>
                 </div>
@@ -900,7 +899,7 @@ export default function ESocialContent({ environment }: { environment: "producti
             title="S-2240 - Condições Ambientais"
             action={
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setShowS2240BatchModal(true)} className="bg-white">
+                  <Button size="sm" variant="outline" onClick={() => setShowS2240BatchModal(true)} className="bg-card">
                     Gerar em lote
                   </Button>
                   <Button
@@ -923,7 +922,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     setSearchS2240(e.target.value)
                     setCurrentPageS2240(1)
                   }}
-                  className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                 />
               </div>
               <div className="space-y-4">{paginatedS2240.map((event) => renderEventCard(event, "s2240"))}</div>
@@ -939,7 +938,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                 </div>
               )}
               {filteredS2240.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                     <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
                     Nenhum evento encontrado
                   </div>
@@ -970,7 +969,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     setSearchS2220(e.target.value)
                     setCurrentPageS2220(1)
                   }}
-                  className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                 />
               </div>
               <div className="space-y-4">{paginatedS2220.map((event) => renderEventCard(event, "s2220"))}</div>
@@ -986,7 +985,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                 </div>
               )}
                {filteredS2220.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                     <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
                     Nenhum evento encontrado
                   </div>
@@ -1017,7 +1016,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     setSearchS2210(e.target.value)
                     setCurrentPageS2210(1)
                   }}
-                  className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                 />
               </div>
               <div className="space-y-4">{paginatedS2210.map((event) => renderEventCard(event, "s2210"))}</div>
@@ -1033,7 +1032,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                 </div>
               )}
                {filteredS2210.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                     <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
                     Nenhum evento encontrado
                   </div>
@@ -1042,7 +1041,7 @@ export default function ESocialContent({ environment }: { environment: "producti
         </TabsContent>
 
         <TabsContent value="mandatory" className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
-          <div className="p-1 rounded-xl inline-flex mb-6 bg-slate-100 border border-border">
+          <div className="p-1 rounded-xl inline-flex mb-6 bg-muted border border-border">
              {['s1000', 's1005', 's1020'].map((tab) => (
                  <button
                     key={tab}
@@ -1081,7 +1080,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                         setSearchS1000(e.target.value)
                         setCurrentPageS1000(1)
                       }}
-                      className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                      className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                   <div className="space-y-4">{paginatedS1000.map((event) => renderEventCard(event, "s1000"))}</div>
@@ -1097,7 +1096,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     </div>
                   )}
                   {filteredS1000.length === 0 && (
-                    <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                    <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                         <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
                         Nenhum evento S-1000 encontrado
                     </div>
@@ -1128,7 +1127,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                         setSearchS1005(e.target.value)
                         setCurrentPageS1005(1)
                       }}
-                      className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                      className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                   <div className="space-y-4">{paginatedS1005.map((event) => renderEventCard(event, "s1005"))}</div>
@@ -1144,7 +1143,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     </div>
                   )}
                   {filteredS1005.length === 0 && (
-                    <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                    <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                         <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
                         Nenhum evento S-1005 encontrado
                     </div>
@@ -1175,7 +1174,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                         setSearchS1020(e.target.value)
                         setCurrentPageS1020(1)
                       }}
-                      className="pl-10 bg-white border-border text-foreground focus:ring-primary focus:border-primary transition-all"
+                      className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                   <div className="space-y-4">{paginatedS1020.map((event) => renderEventCard(event, "s1020"))}</div>
@@ -1191,7 +1190,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                     </div>
                   )}
                   {filteredS1020.length === 0 && (
-                    <div className="text-center py-12 text-muted-foreground bg-slate-50 rounded-xl border border-dashed border-border">
+                    <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
                         <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
                         Nenhum evento S-1020 encontrado
                     </div>
@@ -1202,97 +1201,58 @@ export default function ESocialContent({ environment }: { environment: "producti
       </Tabs>
 
       {showSendModal && sendModalEvent && (
-        <div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="bg-popover border border-border rounded-lg max-w-md w-full p-6 shadow-sm">
-            <h3 className="text-xl font-bold text-foreground mb-4">Enviar evento eSocial</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Selecione o certificado A1 para transmissão do evento.
+        <div className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 shadow-pop">
+            <h3 className="text-lg font-semibold tracking-tight text-foreground">Enviar evento ao eSocial</h3>
+            <p className="text-sm text-muted-foreground mt-1 mb-5">
+              Confira os dados abaixo. O envio é feito no ambiente de produção e tem valor oficial.
             </p>
 
             {sendError && (
-              <Alert className="mb-4 bg-red-50 border-red-200">
-                <AlertCircle className="h-4 w-4 text-red-700" />
-                <AlertTitle className="text-red-700">Erro</AlertTitle>
-                <AlertDescription className="text-red-700 text-sm whitespace-pre-line mt-1">
-                  {sendError}
-                </AlertDescription>
+              <Alert className="mb-4 bg-destructive/8 border-destructive/25">
+                <AlertCircle className="h-4 w-4 text-destructive" />
+                <AlertTitle className="text-destructive">Não foi possível enviar</AlertTitle>
+                <AlertDescription className="text-destructive text-sm whitespace-pre-line mt-1">{sendError}</AlertDescription>
               </Alert>
             )}
 
-            <div className="space-y-4">
-              <div className="space-y-1 text-sm bg-white p-3 rounded-lg border border-border">
-                <div className="text-muted-foreground text-xs uppercase tracking-wider font-bold mb-1">Empresa</div>
-                <div className="text-foreground font-medium">{sendModalEvent.company}</div>
-                <div className="text-muted-foreground text-xs mt-1 border-t border-border pt-1">
-                  Evento {sendModalEvent.eventType} • ID {sendModalEvent.id}
-                </div>
+            <dl className="rounded-lg border border-border divide-y divide-border text-sm">
+              <div className="px-4 py-3">
+                <dt className="text-xs text-muted-foreground">Empresa</dt>
+                <dd className="font-medium text-foreground mt-0.5">{sendModalEvent.company}</dd>
               </div>
-
-              <div className="space-y-2">
-                <Label className="text-muted-foreground">Certificado da empresa</Label>
-                <Select
-                  value={selectedCertificateId}
-                  onValueChange={handleChangeSelectedCertificate}
-                  disabled={sendModalCertificates.length === 0 || sendLoading}
-                >
-                  <SelectTrigger className="w-full bg-white border-border text-foreground">
-                    <SelectValue placeholder="Selecione..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sendModalCertificates.map((cert) => (
-                      <SelectItem key={cert.id} value={cert.id}>
-                        {cert.name}
-                        {cert.valid_to
-                          ? ` • válido até ${new Date(cert.valid_to).toLocaleDateString("pt-BR")}`
-                          : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {sendModalCertificates.length === 0 && (
-                  <p className="text-xs text-amber-600">
-                    Nenhum certificado cadastrado para esta empresa. Cadastre um certificado antes de enviar.
-                  </p>
-                )}
+              <div className="px-4 py-3">
+                <dt className="text-xs text-muted-foreground">Evento</dt>
+                <dd className="font-medium text-foreground mt-0.5">{sendModalEvent.eventType}</dd>
               </div>
-
-              {sendModalDefaultCertificate && (
-                <div className="flex items-center gap-2 text-sm bg-[#FFE2CF] p-2 rounded border border-[#FD671A]/20">
-                  <input
-                    id="use-default-cert"
-                    type="checkbox"
-                    className="rounded border-[#FD671A]/30 bg-white text-primary focus:ring-primary"
-                    checked={useDefaultCertificate}
-                    onChange={handleToggleUseDefaultCertificate}
-                    disabled={sendLoading}
-                  />
-                  <label htmlFor="use-default-cert" className="text-muted-foreground cursor-pointer">
-                    Usar certificado padrão da empresa ({sendModalDefaultCertificate.name})
-                  </label>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 mt-6">
-                <Button
-                  variant="outline"
-                  onClick={handleCloseSendModal}
-                  disabled={sendLoading}
-                  className="border-border text-muted-foreground hover:bg-accent bg-transparent"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  onClick={handleSendEvent}
-                  disabled={
-                    sendLoading ||
-                    !selectedCertificateId ||
-                    sendModalCertificates.length === 0
-                  }
-                  className="bg-primary hover:bg-primary/90 text-white"
-                >
-                  {sendLoading ? "Enviando..." : "Confirmar envio"}
-                </Button>
+              <div className="px-4 py-3">
+                <dt className="text-xs text-muted-foreground">Certificado digital</dt>
+                {(() => {
+                  const cert = sendModalCertificates.find((c) => c.id === selectedCertificateId)
+                  return cert ? (
+                    <dd className="mt-0.5 flex items-center justify-between gap-3">
+                      <span className="font-medium text-foreground truncate">{cert.name}</span>
+                      <span className="text-xs text-success whitespace-nowrap">
+                        Ativo{cert.valid_to ? ` até ${new Date(cert.valid_to).toLocaleDateString("pt-BR")}` : ""}
+                      </span>
+                    </dd>
+                  ) : (
+                    <dd className="mt-0.5 text-warning">
+                      Nenhum certificado ativo. Cadastre em{" "}
+                      <a href="/dashboard/settings" className="underline font-medium">Configurações</a>.
+                    </dd>
+                  )
+                })()}
               </div>
+            </dl>
+
+            <div className="flex justify-end gap-2 mt-6">
+              <Button variant="outline" onClick={handleCloseSendModal} disabled={sendLoading}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSendEvent} disabled={sendLoading || !selectedCertificateId}>
+                {sendLoading ? "Enviando…" : "Confirmar envio"}
+              </Button>
             </div>
           </div>
         </div>
@@ -1361,10 +1321,10 @@ export default function ESocialContent({ environment }: { environment: "producti
                   availableCompanies.map((company) => (
                     <div
                       key={company.id}
-                      className="flex items-center gap-3 p-4 rounded-lg bg-white border border-border hover:border-primary transition-all cursor-pointer group"
+                      className="flex items-center gap-3 p-4 rounded-lg bg-card border border-border hover:border-primary transition-all cursor-pointer group"
                       onClick={() => handleLinkCompany(company.id)}
                     >
-                      <div className="p-2 rounded-lg bg-[#FFE2CF] text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                      <div className="p-2 rounded-lg bg-brand-soft text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                         <Building2 className="w-5 h-5" />
                       </div>
                       <div className="flex-1">
@@ -1455,7 +1415,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                 {detailsModal.protocol && (
                   <div className="sm:col-span-2">
                     <label className="text-sm text-muted-foreground">Protocolo</label>
-                    <p className="text-foreground font-mono text-sm break-all bg-slate-50 p-2 rounded border border-border">{detailsModal.protocol}</p>
+                    <p className="text-foreground font-mono text-sm break-all bg-muted p-2 rounded border border-border">{detailsModal.protocol}</p>
                   </div>
                 )}
               </div>
@@ -1463,7 +1423,7 @@ export default function ESocialContent({ environment }: { environment: "producti
               {detailsModal.receipt && (
                 <div className="sm:col-span-2">
                   <label className="text-sm text-muted-foreground">Recibo</label>
-                  <p className="text-foreground font-mono text-sm break-all bg-slate-50 p-2 rounded border border-border">{detailsModal.receipt}</p>
+                  <p className="text-foreground font-mono text-sm break-all bg-muted p-2 rounded border border-border">{detailsModal.receipt}</p>
                 </div>
               )}
 
@@ -1480,7 +1440,7 @@ export default function ESocialContent({ environment }: { environment: "producti
               {detailsModal.xml && (
                 <div>
                   <label className="text-sm text-muted-foreground mb-2 block">XML do Evento</label>
-                  <pre className="bg-slate-50 p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-x-auto max-h-60 overflow-y-auto">
+                  <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-x-auto max-h-60 overflow-y-auto">
                     <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xml}</code>
                   </pre>
                 </div>
@@ -1507,7 +1467,7 @@ export default function ESocialContent({ environment }: { environment: "producti
                 )}
                 {detailsModal.xmlReturn && (
                   <Button
-                    className="bg-primary hover:bg-[#E85C14] text-white w-full sm:w-auto shadow-sm"
+                    className="bg-primary hover:bg-primary/90 text-white w-full sm:w-auto shadow-sm"
                     onClick={() => handleDownloadXML(detailsModal, "retorno")}
                   >
                     <Download className="w-4 h-4 mr-2" />

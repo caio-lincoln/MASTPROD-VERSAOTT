@@ -48,9 +48,9 @@ interface Resultado {
 }
 
 const SITUACAO = {
-  novo: { label: "Novo", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  atualizado: { label: "Atualiza", cls: "bg-amber-50 text-amber-700 border-amber-200" },
-  sem_alteracao: { label: "Igual", cls: "bg-slate-50 text-slate-600 border-slate-200" },
+  novo: { label: "Novo", cls: "bg-success/8 text-success border-success/25" },
+  atualizado: { label: "Atualiza", cls: "bg-warning/8 text-warning border-warning/30" },
+  sem_alteracao: { label: "Igual", cls: "bg-muted text-muted-foreground border-border" },
 } as const
 
 const fmtData = (d: string | null) => (d ? d.split("-").reverse().join("/") : "-")
@@ -148,7 +148,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
                   setResultado(null)
                 }}
               >
-                <SelectTrigger className="w-full min-w-0 bg-white [&>span]:truncate">
+                <SelectTrigger className="w-full min-w-0 bg-card [&>span]:truncate">
                   <SelectValue placeholder="Selecione a empresa" />
                 </SelectTrigger>
                 <SelectContent>
@@ -181,7 +181,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
             </div>
           </div>
 
-          <Alert className="bg-slate-50 border-border">
+          <Alert className="bg-muted border-border">
             <Info className="h-4 w-4" />
             <AlertDescription className="text-sm">
               <p>
@@ -192,20 +192,20 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
           </Alert>
 
           {erro && (
-            <Alert className="bg-red-50 border-red-200">
-              <AlertCircle className="h-4 w-4 text-red-700" />
-              <AlertTitle className="text-red-700">Não foi possível importar</AlertTitle>
-              <AlertDescription className="text-red-700 text-sm whitespace-pre-line">{erro}</AlertDescription>
+            <Alert className="bg-destructive/8 border-destructive/25">
+              <AlertCircle className="h-4 w-4 text-destructive" />
+              <AlertTitle className="text-destructive">Não foi possível importar</AlertTitle>
+              <AlertDescription className="text-destructive text-sm whitespace-pre-line">{erro}</AlertDescription>
             </Alert>
           )}
 
           {resultado && (
             <div className="space-y-4">
               {resultado.gravado && (
-                <Alert className="bg-emerald-50 border-emerald-200">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                  <AlertTitle className="text-emerald-700">Importação gravada</AlertTitle>
-                  <AlertDescription className="text-emerald-700 text-sm">
+                <Alert className="bg-success/8 border-success/25">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
+                  <AlertTitle className="text-success">Importação gravada</AlertTitle>
+                  <AlertDescription className="text-success text-sm">
                     Os trabalhadores de {resultado.empresa.razaoSocial} já aparecem na lista e no formulário do S-2240.
                   </AlertDescription>
                 </Alert>
@@ -218,7 +218,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
                   ["Atualizados", resultado.totais.atualizados],
                   ["Desligados", resultado.totais.desligados],
                 ].map(([label, valor]) => (
-                  <div key={label} className="rounded-lg border border-border bg-white p-3">
+                  <div key={label} className="rounded-lg border border-border bg-card p-3">
                     <p className="text-xs text-muted-foreground">{label}</p>
                     <p className="text-2xl font-semibold">{valor}</p>
                   </div>
@@ -245,7 +245,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
               )}
 
               {resultado.sst.some((s) => s.novos + s.jaImportados > 0) && (
-                <div className="rounded-lg border border-border bg-white p-3 text-sm">
+                <div className="rounded-lg border border-border bg-card p-3 text-sm">
                   <p className="font-medium mb-1">Histórico de SST já enviado ao eSocial</p>
                   <ul className="text-muted-foreground space-y-0.5">
                     {resultado.sst
@@ -258,7 +258,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
                       ))}
                   </ul>
                   {resultado.sstSemTrabalhador > 0 && (
-                    <p className="text-xs text-amber-700 mt-1">
+                    <p className="text-xs text-warning mt-1">
                       {resultado.sstSemTrabalhador} evento(s) de trabalhador sem cadastro: ele será criado com o CPF.
                     </p>
                   )}
@@ -266,9 +266,9 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
               )}
 
               {(resultado.eventosDeOutroEmpregador > 0 || resultado.exclusoesSemRecibo > 0 || resultado.totais.semMatricula > 0 || resultado.erros.length > 0) && (
-                <Alert className="bg-amber-50 border-amber-200">
-                  <AlertCircle className="h-4 w-4 text-amber-700" />
-                  <AlertDescription className="text-amber-800 text-sm space-y-1">
+                <Alert className="bg-warning/8 border-warning/30">
+                  <AlertCircle className="h-4 w-4 text-warning" />
+                  <AlertDescription className="text-warning text-sm space-y-1">
                     {resultado.eventosDeOutroEmpregador > 0 && (
                       <p>{resultado.eventosDeOutroEmpregador} evento(s) de outro CNPJ foram ignorados.</p>
                     )}
@@ -303,9 +303,9 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
                 ))}
               </div>
 
-              <div className="rounded-lg border border-border overflow-x-auto bg-white">
+              <div className="rounded-lg border border-border overflow-x-auto bg-card">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-left text-xs text-muted-foreground">
+                  <thead className="bg-muted text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="p-2">Nome</th>
                       <th className="p-2">CPF</th>
@@ -322,7 +322,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
                         <td className="p-2">
                           {l.nome ?? <span className="text-muted-foreground">(sem nome)</span>}
                           {l.avisos.map((a) => (
-                            <p key={a} className="text-xs text-amber-700">{a}</p>
+                            <p key={a} className="text-xs text-warning">{a}</p>
                           ))}
                         </td>
                         <td className="p-2 whitespace-nowrap">{fmtCpf(l.cpf)}</td>

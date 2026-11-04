@@ -106,7 +106,7 @@ function Choice({
   return (
     // O Radix chama onValueChange("") quando o valor chega antes da opção existir; ignorar evita perder a seleção
     <Select value={value || undefined} onValueChange={(v) => v && onChange(v)}>
-      <SelectTrigger className="w-full min-w-0 bg-white border-border text-foreground [&>span]:truncate">
+      <SelectTrigger className="w-full min-w-0 bg-card border-border text-foreground [&>span]:truncate">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="bg-popover border-border text-foreground max-h-72">
@@ -121,7 +121,7 @@ function Choice({
 }
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="space-y-4 p-4 rounded-lg bg-white border border-border">
+  <div className="space-y-4 p-4 rounded-lg bg-card border border-border">
     <h3 className="font-medium text-primary">{title}</h3>
     {children}
   </div>
@@ -302,10 +302,10 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
         <form onSubmit={handleSubmit} className="space-y-6 py-4">
           <div id="s2240-erros">
             {errors.length > 0 && (
-              <Alert className="bg-red-50 border-red-200">
-                <AlertCircle className="h-4 w-4 text-red-700" />
-                <AlertTitle className="text-red-700">Corrija antes de gerar o evento</AlertTitle>
-                <AlertDescription className="text-red-700 text-sm">
+              <Alert className="bg-destructive/8 border-destructive/25">
+                <AlertCircle className="h-4 w-4 text-destructive" />
+                <AlertTitle className="text-destructive">Corrija antes de gerar o evento</AlertTitle>
+                <AlertDescription className="text-destructive text-sm">
                   <ul className="list-disc pl-4 space-y-1 mt-1">
                     {errors.map((er, i) => (
                       <li key={i} className="whitespace-pre-line">{er}</li>
@@ -350,7 +350,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                     onChange={(e) => setMatricula(e.target.value)}
                     placeholder="A mesma matrícula enviada no S-2200 pela folha/contabilidade"
                     maxLength={30}
-                    className="bg-white border-border"
+                    className="bg-card border-border"
                   />
                 </Field>
               )}
@@ -360,10 +360,10 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
           <Section title="Período da condição">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Data de início *">
-                <Input type="date" value={dtIni} onChange={(e) => setDtIni(e.target.value)} required className="bg-white border-border" />
+                <Input type="date" value={dtIni} onChange={(e) => setDtIni(e.target.value)} required className="bg-card border-border" />
               </Field>
               <Field label="Data de fim">
-                <Input type="date" value={dtFim} onChange={(e) => setDtFim(e.target.value)} className="bg-white border-border" />
+                <Input type="date" value={dtFim} onChange={(e) => setDtFim(e.target.value)} className="bg-card border-border" />
               </Field>
             </div>
           </Section>
@@ -395,7 +395,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                     onChange={(e) => setNovoAmb({ ...novoAmb, dscSetor: e.target.value })}
                     maxLength={100}
                     placeholder="Ex.: Produção - Linha de prensas"
-                    className="bg-white border-border"
+                    className="bg-card border-border"
                   />
                 </Field>
                 <Field label="Tipo de inscrição do local *">
@@ -410,7 +410,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                     value={novoAmb.nrInsc}
                     onChange={(e) => setNovoAmb({ ...novoAmb, nrInsc: e.target.value })}
                     placeholder="CNPJ do estabelecimento (14 dígitos)"
-                    className="bg-white border-border"
+                    className="bg-card border-border"
                   />
                 </Field>
               </div>
@@ -421,7 +421,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                 onChange={(e) => setDscAtivDes(e.target.value)}
                 maxLength={999}
                 placeholder="Descreva as atividades com verbos no infinitivo. Ex.: Operar prensa hidráulica, abastecer a linha..."
-                className="bg-white border-border min-h-[80px]"
+                className="bg-card border-border min-h-[80px]"
               />
             </Field>
           </Section>
@@ -460,7 +460,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                           value={a.dscAgNoc}
                           onChange={(e) => updateAgente(i, { dscAgNoc: e.target.value })}
                           maxLength={100}
-                          className="bg-white border-border"
+                          className="bg-card border-border"
                         />
                       </Field>
                     )}
@@ -479,12 +479,12 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                         {a.tpAval === "1" && (
                           <>
                             <Field label="Intensidade/concentração *">
-                              <Input value={a.intConc} onChange={(e) => updateAgente(i, { intConc: e.target.value })} inputMode="decimal" className="bg-white border-border" />
+                              <Input value={a.intConc} onChange={(e) => updateAgente(i, { intConc: e.target.value })} inputMode="decimal" className="bg-card border-border" />
                             </Field>
                             {/* Leiaute: limite de tolerância só para sílica livre e calor */}
                             {EXIGE_LIM_TOL.includes(a.codAgNoc) && (
                               <Field label="Limite de tolerância *">
-                                <Input value={a.limTol} onChange={(e) => updateAgente(i, { limTol: e.target.value })} inputMode="decimal" className="bg-white border-border" />
+                                <Input value={a.limTol} onChange={(e) => updateAgente(i, { limTol: e.target.value })} inputMode="decimal" className="bg-card border-border" />
                               </Field>
                             )}
                             <Field label="Unidade de medida *">
@@ -496,14 +496,14 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                                 onChange={(e) => updateAgente(i, { tecMedicao: e.target.value })}
                                 maxLength={40}
                                 placeholder="Ex.: NHO 01 - dosimetria"
-                                className="bg-white border-border"
+                                className="bg-card border-border"
                               />
                             </Field>
                           </>
                         )}
                         {a.codAgNoc === "05.01.001" && (
                           <Field label="Nº do processo judicial/administrativo *">
-                            <Input value={a.nrProcJud} onChange={(e) => updateAgente(i, { nrProcJud: e.target.value })} className="bg-white border-border" />
+                            <Input value={a.nrProcJud} onChange={(e) => updateAgente(i, { nrProcJud: e.target.value })} className="bg-card border-border" />
                           </Field>
                         )}
                       </div>
@@ -542,7 +542,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                               value={a.epis}
                               onChange={(e) => updateAgente(i, { epis: e.target.value })}
                               placeholder="Ex.: 12345, 67890"
-                              className="bg-white border-border"
+                              className="bg-card border-border"
                             />
                           </Field>
                           {episEmpresa.length > 0 && (
@@ -614,10 +614,10 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
             {novoResp.ativo && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Field label="Nome *" className="md:col-span-2">
-                  <Input value={novoResp.nome} onChange={(e) => setNovoResp({ ...novoResp, nome: e.target.value })} className="bg-white border-border" />
+                  <Input value={novoResp.nome} onChange={(e) => setNovoResp({ ...novoResp, nome: e.target.value })} className="bg-card border-border" />
                 </Field>
                 <Field label="CPF *">
-                  <Input value={novoResp.cpf} onChange={(e) => setNovoResp({ ...novoResp, cpf: e.target.value })} className="bg-white border-border" />
+                  <Input value={novoResp.cpf} onChange={(e) => setNovoResp({ ...novoResp, cpf: e.target.value })} className="bg-card border-border" />
                 </Field>
                 <Field label="Órgão de classe *">
                   <Choice
@@ -628,11 +628,11 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
                 </Field>
                 {novoResp.ideOC === "9" && (
                   <Field label="Sigla do órgão *">
-                    <Input value={novoResp.dscOC} onChange={(e) => setNovoResp({ ...novoResp, dscOC: e.target.value })} className="bg-white border-border" />
+                    <Input value={novoResp.dscOC} onChange={(e) => setNovoResp({ ...novoResp, dscOC: e.target.value })} className="bg-card border-border" />
                   </Field>
                 )}
                 <Field label="Nº de inscrição *">
-                  <Input value={novoResp.nrOC} onChange={(e) => setNovoResp({ ...novoResp, nrOC: e.target.value })} className="bg-white border-border" />
+                  <Input value={novoResp.nrOC} onChange={(e) => setNovoResp({ ...novoResp, nrOC: e.target.value })} className="bg-card border-border" />
                 </Field>
                 <Field label="UF *">
                   <Choice value={novoResp.ufOC} onChange={(v) => setNovoResp({ ...novoResp, ufOC: v })} options={UFS.map((u) => [u, u] as const)} />
@@ -646,7 +646,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
               value={obs}
               onChange={(e) => setObs(e.target.value)}
               maxLength={999}
-              className="bg-white border-border min-h-[80px]"
+              className="bg-card border-border min-h-[80px]"
             />
           </Field>
 

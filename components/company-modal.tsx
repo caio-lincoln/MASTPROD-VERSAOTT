@@ -443,8 +443,8 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
 
         {step === 0 ? (
           <div className="space-y-6 py-4">
-            <div className="bg-white p-4 rounded-lg border border-border">
-              <div className="mb-6 p-4 bg-white rounded-lg border border-border">
+            <div className="bg-card p-4 rounded-lg border border-border">
+              <div className="mb-6 p-4 bg-card rounded-lg border border-border">
                 <Label className="text-primary font-semibold mb-2 block">Tipo de Empregador</Label>
                 <Select 
                   value={isCPF ? "cpf" : "cnpj"} 
@@ -466,7 +466,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     }
                   }}
                 >
-                  <SelectTrigger className="bg-white border-border text-foreground w-full">
+                  <SelectTrigger className="bg-card border-border text-foreground w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-foreground">
@@ -580,7 +580,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                 )}
 
                 {/* 6. Produtor Rural */}
-                <div className="flex items-start space-x-3 p-3 rounded hover:bg-accent transition-colors bg-white border border-border">
+                <div className="flex items-start space-x-3 p-3 rounded hover:bg-accent transition-colors bg-card border border-border">
                   <Checkbox 
                     id="indProdRural" 
                     checked={indicators.indProdRural}
@@ -653,7 +653,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="Nome da empresa"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                   required
                 />
               </div>
@@ -666,14 +666,14 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     placeholder={isCPF ? "000.000.000-00" : "00.000.000/0000-00"}
                     value={formData.cnpj}
                     onChange={(e) => setFormData({ ...formData, cnpj: formatCNPJ(e.target.value) })}
-                    className="bg-white border-border text-foreground flex-1"
+                    className="bg-card border-border text-foreground flex-1"
                     required
                   />
                   <Button 
                     type="button" 
                     variant="outline" 
                     size="icon" 
-                    className="border-border bg-white hover:bg-accent"
+                    className="border-border bg-card hover:bg-accent"
                     onClick={handleSearchCNPJ}
                     disabled={loadingCnpj || isCPF}
                     title={isCPF ? "Busca automática indisponível para CPF" : "Buscar dados do CNPJ"}
@@ -691,7 +691,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="0000-0/00"
                   value={formData.cnae}
                   onChange={(e) => setFormData({ ...formData, cnae: e.target.value })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                   required
                 />
               </div>
@@ -706,7 +706,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                       variant="outline"
                       role="combobox"
                       aria-expanded={openLegalNature}
-                      className="w-full justify-between bg-white border-border text-foreground hover:bg-accent hover:text-accent-foreground"
+                      className="w-full justify-between bg-card border-border text-foreground hover:bg-accent hover:text-accent-foreground"
                     >
                       {formData.legalNature
                         ? formData.legalNature
@@ -766,7 +766,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                       variant="outline"
                       role="combobox"
                       aria-expanded={openTaxClassification}
-                      className="w-full justify-between bg-white border-border text-foreground hover:bg-accent hover:text-accent-foreground"
+                      className="w-full justify-between bg-card border-border text-foreground hover:bg-accent hover:text-accent-foreground"
                     >
                       {formData.taxClassification
                         ? formData.taxClassification
@@ -823,7 +823,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     type="month"
                     value={formData.validityStartDate}
                     onChange={(e) => setFormData({ ...formData, validityStartDate: e.target.value })}
-                    className="bg-white border-border text-foreground pl-10"
+                    className="bg-card border-border text-foreground pl-10"
                     required
                   />
                   <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -838,7 +838,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="0"
                   value={formData.employees || ""}
                   onChange={(e) => setFormData({ ...formData, employees: Number.parseInt(e.target.value) || 0 })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
             </div>
@@ -850,7 +850,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                 placeholder="Descreva a atividade principal da empresa"
                 value={formData.activityDescription}
                 onChange={(e) => setFormData({ ...formData, activityDescription: e.target.value })}
-                className="bg-white border-border text-foreground min-h-[80px]"
+                className="bg-card border-border text-foreground min-h-[80px]"
                 required
               />
             </div>
@@ -871,7 +871,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="Rua, número, complemento"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                   required
                 />
               </div>
@@ -884,7 +884,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     placeholder="Cidade"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -897,7 +897,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                     maxLength={2}
                     value={formData.state}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value.toUpperCase() })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -920,7 +920,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="(00) 0000-0000"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: formatPhone(e.target.value) })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
 
@@ -932,7 +932,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="contato@empresa.com.br"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
 
@@ -943,7 +943,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   placeholder="Nome do responsável"
                   value={formData.responsible}
                   onChange={(e) => setFormData({ ...formData, responsible: e.target.value })}
-                  className="bg-white border-border text-foreground"
+                  className="bg-card border-border text-foreground"
                 />
               </div>
             </div>
@@ -964,7 +964,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
                   const file = e.target.files && e.target.files[0] ? e.target.files[0] : null
                   setCertificateFile(file)
                 }}
-                className="bg-white border-border text-foreground"
+                className="bg-card border-border text-foreground"
               />
             </div>
 
@@ -975,7 +975,7 @@ export function CompanyModal({ open, onOpenChange, onSubmit, initialData, mode, 
               type="password"
               value={certificatePassword}
               onChange={(e) => setCertificatePassword(e.target.value)}
-              className="bg-white border-border text-foreground"
+              className="bg-card border-border text-foreground"
             />
           </div>
 

@@ -5,107 +5,111 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Design system MASTPROD
+ * - Grafite (cor da marca) é a cor de ação: botões primários, títulos, foco de leitura.
+ * - Laranja MASTPROD é o acento: item ativo, foco do teclado, destaques pontuais.
+ * - Fundo levemente quente para o canvas; cartões brancos com borda e sombra suaves.
+ * - Toda cor de texto passa AA (>= 4.5:1) sobre o fundo em que é usada.
+ */
 :root {
-  /* Enterprise Light Theme */
-  --background: #FFFFFF; /* White */
-  --foreground: #1C252C; /* Graphite Dark */
+  color-scheme: light;
 
-  --card: #FFFFFF;
-  --card-foreground: #1C252C;
+  /* Superfícies */
+  --background: #f6f6f4; /* canvas */
+  --foreground: #161b21; /* tinta principal */
+  --card: #ffffff;
+  --card-foreground: #161b21;
+  --popover: #ffffff;
+  --popover-foreground: #161b21;
 
-  --popover: #FFFFFF;
-  --popover-foreground: #1C252C;
+  /* Ação */
+  --primary: #1c252c; /* grafite MASTPROD */
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f2;
+  --secondary-foreground: #1c252c;
 
-  --primary: #FD671A; /* MASTPROD Orange */
-  --primary-foreground: #FFFFFF;
+  /* Texto secundário e áreas neutras */
+  --muted: #f1f2f3;
+  --muted-foreground: #5b6670; /* 5.6:1 sobre branco */
+  --accent: #f1f2f3; /* hover de itens */
+  --accent-foreground: #161b21;
 
-  --secondary: #F1F5F9; /* Slate 100 - kept for neutral backgrounds */
-  --secondary-foreground: #1C252C;
+  /* Marca */
+  --brand: #fd671a; /* laranja MASTPROD (decorativo, ícones, marcadores) */
+  --brand-strong: #c2470a; /* laranja para texto sobre branco (5.0:1) */
+  --brand-soft: #fff1e8;
+  --brand-foreground: #ffffff;
 
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B; /* Slate 500 - kept for muted text */
+  /* Estados */
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #067647;
+  --success-foreground: #ffffff;
+  --warning: #b54708;
+  --warning-foreground: #ffffff;
+  --info: #175cd3;
+  --info-foreground: #ffffff;
 
-  --accent: #FFE2CF; /* Light Orange */
-  --accent-foreground: #E85C14; /* Dark Orange */
+  /* Linhas e campos */
+  --border: #e4e6e9;
+  --input: #d3d8dd;
+  --ring: #fd671a;
 
-  --destructive: #DC2626;
-  --destructive-foreground: #FFFFFF;
+  --radius: 0.625rem;
 
-  --border: #E5E7EB;
-  --input: #E5E7EB;
-  --ring: #FD671A;
+  /* Barra lateral (grafite) */
+  --sidebar: #161b21;
+  --sidebar-foreground: #aeb6be;
+  --sidebar-primary: #fd671a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #222a32;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262e36;
+  --sidebar-ring: #fd671a;
 
-  --radius: 0.5rem;
+  /* Gráficos */
+  --chart-1: #fd671a;
+  --chart-2: #1c252c;
+  --chart-3: #5b6670;
+  --chart-4: #fdba74;
+  --chart-5: #cbd2d9;
 
-  /* Sidebar */
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #1C252C;
-  --sidebar-primary: #FD671A;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #FFE2CF;
-  --sidebar-accent-foreground: #E85C14;
-  --sidebar-border: #E5E7EB;
-  --sidebar-ring: #FD671A;
-
-  /* Status Colors */
-  --warning: #F59E0B;
-  --warning-foreground: #FFFFFF;
-  --success: #16A34A;
-  --success-foreground: #FFFFFF;
-  --info: #FD671A; /* Replaced Blue with Orange */
-  --info-foreground: #FFFFFF;
-
-  /* Charts - Adjusted to Orange Spectrum */
-  --chart-1: #FD671A;
-  --chart-2: #E85C14;
-  --chart-3: #FB923C;
-  --chart-4: #FDBA74;
-  --chart-5: #FED7AA;
+  /* Sombras */
+  --elev-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --elev-pop: 0 12px 32px -8px rgba(16, 24, 40, 0.18), 0 4px 8px -4px rgba(16, 24, 40, 0.08);
 }
 
+/* Tema escuro reservado: a aplicação usa o tema claro (forcedTheme) até todas as telas serem revisadas. */
 .dark {
-  /* Dark Mode */
-  --background: #1C252C; /* Graphite Dark */
-  --foreground: #FFFFFF;
-
-  --card: #28323C; /* Slightly lighter graphite for cards */
-  --card-foreground: #FFFFFF;
-
-  --popover: #28323C;
-  --popover-foreground: #FFFFFF;
-
-  --primary: #FD671A;
-  --primary-foreground: #FFFFFF;
-
-  --secondary: #28323C;
-  --secondary-foreground: #FFFFFF;
-
-  --muted: #28323C;
-  --muted-foreground: #94A3B8;
-
-  --accent: #28323C;
-  --accent-foreground: #FFFFFF;
-
-  --destructive: #EF4444;
-  --destructive-foreground: #FFFFFF;
-
-  --border: #28323C;
-  --input: #28323C;
-  --ring: #FD671A;
-
-  --sidebar: #1C252C;
-  --sidebar-foreground: #94A3B8;
-  --sidebar-primary: #FD671A;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #28323C;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #28323C;
-  --sidebar-ring: #FD671A;
+  color-scheme: dark;
+  --background: #0f1317;
+  --foreground: #eef1f4;
+  --card: #161b21;
+  --card-foreground: #eef1f4;
+  --popover: #161b21;
+  --popover-foreground: #eef1f4;
+  --primary: #eef1f4;
+  --primary-foreground: #161b21;
+  --secondary: #222a32;
+  --secondary-foreground: #eef1f4;
+  --muted: #1c232a;
+  --muted-foreground: #9aa4ae;
+  --accent: #222a32;
+  --accent-foreground: #eef1f4;
+  --brand-strong: #ff8a4c;
+  --brand-soft: #2a1a10;
+  --destructive: #f97066;
+  --success: #47cd89;
+  --warning: #fdb022;
+  --info: #84adff;
+  --border: #262e36;
+  --input: #323b44;
 }
 
 @theme inline {
-  --font-sans: "Inter", "sans-serif";
-  --font-mono: "Geist Mono", "monospace";
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -120,8 +124,18 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-foreground: var(--brand-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -130,10 +144,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -142,19 +152,45 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-info: var(--info);
-  --color-info-foreground: var(--info-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-card: var(--elev-card);
+  --shadow-pop: var(--elev-pop);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
   }
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.015em;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 22%, transparent);
+  }
+}
+
+/* Barra de rolagem discreta */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 999px;
 }
