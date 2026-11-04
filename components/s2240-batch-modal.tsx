@@ -1,13 +1,16 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { MODAL_RESPONSIVO } from "@/components/ui/modal"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import Link from "next/link"
+import { Layers, Search, CheckCircle2, Repeat, ShieldOff, Copy, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { CheckCircle2, Info, Layers } from "lucide-react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Modal, ModalNotice } from "@/components/ui/modal"
 import { db } from "@/lib/data-client"
-import { Choice, ErrorList, Field, Section, TextInput } from "./esocial-form-parts"
+import { Choice, Field } from "./esocial-form-parts"
+import { cn } from "@/lib/utils"
 
 interface Props {
   isOpen: boolean
@@ -34,6 +37,12 @@ interface Modelo {
   total: number
 }
 
+interface Ambiente {
+  id: string
+  nome: string
+  dsc_setor: string
+}
+
 interface Responsavel {
   id: string
   nome: string
@@ -48,314 +57,646 @@ interface Resultado {
   falhas: { vinculoId: string; nome: string; erros: string[] }[]
 }
 
-const fmtData = (d: string | null) => (d ? d.split("-").reverse().join("/") : "-")
+type Origem = "semAgente" | "modelo"
+
+const PASSOS = ["Quem", "Como", "Conferir"] as const
+const AUSENCIA = "09.01.001"
+
+const dataBR = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—")
+const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
-  const [empresas, setEmpresas] = useState<{ id: string; razao_social: string; cnpj: string }[]>([])
+  const [empresas, setEmpresas] = useState<{ id: string; razao_social: string }[]>([])
   const [empresaId, setEmpresaId] = useState("")
   const [pendentes, setPendentes] = useState<Pendente[]>([])
   const [modelos, setModelos] = useState<Modelo[]>([])
+  const [ambientes, setAmbientes] = useState<Ambiente[]>([])
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([])
-  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
-  const [filtro, setFiltro] = useState("")
-  const [copiarAnterior, setCopiarAnterior] = useState(true)
-  const [modeloId, setModeloId] = useState("")
-  const [tipoData, setTipoData] = useState<"admissao" | "fixa">("admissao")
-  const [dataFixa, setDataFixa] = useState("")
-  const [dataMinima, setDataMinima] = useState("")
-  const [respOverride, setRespOverride] = useState<string[]>([])
+  const [responsavelId, setResponsavelId] = useState("")
+  const [dataMinima, setDataMinima] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const [passo, setPasso] = useState(0)
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
+  const [busca, setBusca] = useState("")
+  const [abertos, setAbertos] = useState<Set<string>>(new Set())
+
+  const [repetirAnterior, setRepetirAnterior] = useState(true)
+  const [origem, setOrigem] = useState<Origem>("semAgente")
+  const [ambienteId, setAmbienteId] = useState("")
+  const [atividadeModo, setAtividadeModo] = useState<"cargo" | "texto">("cargo")
+  const [atividadeTexto, setAtividadeTexto] = useState("")
+  const [modeloId, setModeloId] = useState("")
+  const [dataModo, setDataModo] = useState<"admissao" | "fixa">("admissao")
+  const [dataFixa, setDataFixa] = useState("")
+
   const [gerando, setGerando] = useState(false)
-  const [erros, setErros] = useState<string[]>([])
   const [resultado, setResultado] = useState<Resultado | null>(null)
 
+  // Empresas: com uma só, ela já vem escolhida
   useEffect(() => {
     if (!isOpen) return
-    db.from("empresas").select("id, razao_social, cnpj").order("razao_social").then(({ data }) => setEmpresas(data || []))
+    db.from("empresas")
+      .select("id, razao_social")
+      .order("razao_social")
+      .then(({ data }) => {
+        const lista = data || []
+        setEmpresas(lista)
+        if (lista.length === 1) setEmpresaId(lista[0].id)
+      })
   }, [isOpen])
 
   const carregar = async (id: string) => {
     setCarregando(true)
-    setErros([])
-    setResultado(null)
+    setErro(null)
     try {
       const res = await fetch(`/api/esocial/s2240/lote?empresaId=${id}`)
       const body = await res.json()
-      if (!res.ok) throw new Error(body?.error?.message || "Erro ao carregar pendências.")
+      if (!res.ok) throw new Error(body?.error?.message || "Erro ao carregar os trabalhadores.")
       setPendentes(body.pendentes)
       setModelos(body.modelos)
-      setResponsaveis(body.responsaveis)
+      setAmbientes(body.ambientes ?? [])
+      setResponsaveis(body.responsaveis ?? [])
+      setResponsavelId((body.responsaveis ?? [])[0]?.id ?? "")
+      setDataMinima(body.dataMinimaSugerida ?? null)
       setSelecionados(new Set(body.pendentes.map((p: Pendente) => p.id)))
       setModeloId(body.modelos[0]?.exposicaoId ?? "")
-      setRespOverride([])
-      setDataMinima(body.dataMinimaSugerida ?? "")
+      setAmbienteId((body.ambientes ?? [])[0]?.id ?? "")
+      // Sem modelos, o caminho é "sem agente nocivo"; com modelo "sem agente" existente, ele é sugerido
+      const modeloSemAgente = (body.modelos as Modelo[]).find((m) => m.agentes === AUSENCIA)
+      setOrigem(body.modelos.length && !modeloSemAgente ? "modelo" : "semAgente")
     } catch (err: any) {
-      setErros([err.message])
+      setErro(err.message)
     } finally {
       setCarregando(false)
     }
   }
 
   useEffect(() => {
-    if (empresaId) carregar(empresaId)
-  }, [empresaId])
+    if (isOpen && empresaId) carregar(empresaId)
+  }, [isOpen, empresaId])
 
-  const visiveis = useMemo(() => {
-    const f = filtro.trim().toLowerCase()
-    if (!f) return pendentes
-    return pendentes.filter((p) =>
-      [p.nome, p.cpf, p.matricula, p.cargo ?? "", p.anterior?.setor ?? ""].some((v) => v.toLowerCase().includes(f))
-    )
-  }, [pendentes, filtro])
+  const reiniciar = () => {
+    setPasso(0)
+    setResultado(null)
+    setBusca("")
+    setErro(null)
+  }
 
-  const selecionadosLista = pendentes.filter((p) => selecionados.has(p.id))
-  const usamModelo = selecionadosLista.filter((p) => !(copiarAnterior && p.anterior)).length
-  const todosVisiveisMarcados = visiveis.length > 0 && visiveis.every((p) => selecionados.has(p.id))
+  const fechar = () => {
+    if (gerando) return
+    reiniciar()
+    setPendentes([])
+    setEmpresaId("")
+    onClose()
+  }
 
-  const alternarVisiveis = () => {
-    const next = new Set(selecionados)
-    for (const p of visiveis) {
-      if (todosVisiveisMarcados) next.delete(p.id)
-      else next.add(p.id)
+  // ---------------------------------------------------------------------------
+  // Passo 1: quem
+  // ---------------------------------------------------------------------------
+
+  const grupos = useMemo(() => {
+    const q = norm(busca.trim())
+    const mapa = new Map<string, Pendente[]>()
+    for (const p of pendentes) {
+      if (q && !norm(`${p.nome} ${p.cpf} ${p.matricula} ${p.cargo ?? ""}`).includes(q)) continue
+      const chave = p.cargo?.trim() || "Sem cargo informado"
+      mapa.set(chave, [...(mapa.get(chave) ?? []), p])
     }
+    return [...mapa.entries()].sort((a, b) => b[1].length - a[1].length)
+  }, [pendentes, busca])
+
+  const alternar = (ids: string[], marcar: boolean) => {
+    const next = new Set(selecionados)
+    for (const id of ids) marcar ? next.add(id) : next.delete(id)
     setSelecionados(next)
   }
 
+  const escolhidos = pendentes.filter((p) => selecionados.has(p.id))
+  const comAnterior = escolhidos.filter((p) => p.anterior)
+  const precisamDeOrigem = escolhidos.filter((p) => !(repetirAnterior && p.anterior))
+
+  // ---------------------------------------------------------------------------
+  // Passo 2: como
+  // ---------------------------------------------------------------------------
+
+  const inicioDe = (p: Pendente) => {
+    let d = dataModo === "fixa" ? dataFixa : p.dataAdmissao?.slice(0, 10) ?? ""
+    if (p.dataAdmissao && d < p.dataAdmissao.slice(0, 10)) d = p.dataAdmissao.slice(0, 10)
+    if (dataMinima && d < dataMinima) d = dataMinima
+    return d
+  }
+
+  const comoDe = (p: Pendente) => {
+    if (repetirAnterior && p.anterior) return { icone: Repeat, texto: `Repete o anterior (${p.anterior.setor})` }
+    if (origem === "semAgente") return { icone: ShieldOff, texto: "Sem agente nocivo" }
+    const m = modelos.find((x) => x.exposicaoId === modeloId)
+    return { icone: Copy, texto: m ? `Como ${m.setor}` : "Modelo" }
+  }
+
+  const problemasPasso2 = (): string | null => {
+    if (precisamDeOrigem.length) {
+      if (origem === "semAgente" && !ambienteId) return "Escolha o ambiente de trabalho."
+      if (origem === "semAgente" && atividadeModo === "texto" && !atividadeTexto.trim()) return "Descreva as atividades."
+      if (origem === "semAgente" && !responsavelId) return "Escolha o responsável técnico (o eSocial exige mesmo sem agente nocivo)."
+      if (origem === "modelo" && !modeloId) return "Escolha o S-2240 que servirá de modelo."
+    }
+    if (dataModo === "fixa" && !dataFixa) return "Informe a data de início."
+    return null
+  }
+
+  // ---------------------------------------------------------------------------
+  // Gerar
+  // ---------------------------------------------------------------------------
+
   const gerar = async () => {
-    setErros([])
-    if (!selecionadosLista.length) return setErros(["Selecione ao menos um trabalhador."])
-    if (usamModelo && !modeloId) return setErros(["Escolha o modelo para quem não tem S-2240 anterior."])
-    if (tipoData === "fixa" && !dataFixa) return setErros(["Informe a data de início."])
     setGerando(true)
+    setErro(null)
     try {
       const res = await fetch("/api/esocial/s2240/lote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           empresaId,
-          vinculoIds: selecionadosLista.map((p) => p.id),
-          copiarAnterior,
-          modeloExposicaoId: modeloId || null,
-          dataInicio: tipoData === "fixa" ? { tipo: "fixa", data: dataFixa } : { tipo: "admissao" },
-          responsavelIds: respOverride.length ? respOverride : null,
-          dataMinima: dataMinima || null,
+          vinculoIds: escolhidos.map((p) => p.id),
+          copiarAnterior: repetirAnterior,
+          modeloExposicaoId: origem === "modelo" ? modeloId || null : null,
+          semAgente:
+            origem === "semAgente"
+              ? { ambienteId, atividade: atividadeModo === "texto" ? atividadeTexto : null, responsavelIds: responsavelId ? [responsavelId] : [] }
+              : null,
+          dataInicio: dataModo === "fixa" ? { tipo: "fixa", data: dataFixa } : { tipo: "admissao" },
+          dataMinima,
         }),
       })
       const body = await res.json()
       if (!res.ok) throw new Error(body?.error?.message || "Erro ao gerar o lote.")
       setResultado(body)
       onCreated?.()
-      await carregar(empresaId)
     } catch (err: any) {
-      setErros([err.message])
+      setErro(err.message)
     } finally {
       setGerando(false)
     }
   }
 
-  const fechar = () => {
-    if (gerando) return
-    setEmpresaId("")
-    setPendentes([])
-    setResultado(null)
-    setErros([])
-    setFiltro("")
-    onClose()
-  }
+  // ---------------------------------------------------------------------------
+  // Rodapé por passo
+  // ---------------------------------------------------------------------------
+
+  const rodape = resultado ? (
+    <>
+      <Button
+        variant="outline"
+        onClick={() => {
+          reiniciar()
+          carregar(empresaId)
+        }}
+      >
+        Gerar outro lote
+      </Button>
+      <Button onClick={fechar}>Ver eventos para enviar</Button>
+    </>
+  ) : !pendentes.length ? (
+    <Button onClick={fechar}>Fechar</Button>
+  ) : (
+    <>
+      <Button variant="outline" onClick={() => (passo === 0 ? fechar() : setPasso(passo - 1))} disabled={gerando}>
+        {passo === 0 ? "Cancelar" : "Voltar"}
+      </Button>
+      {passo < 2 ? (
+        <Button
+          onClick={() => {
+            const p = passo === 1 ? problemasPasso2() : null
+            if (p) return setErro(p)
+            setErro(null)
+            setPasso(passo + 1)
+          }}
+          disabled={!escolhidos.length}
+        >
+          Continuar
+        </Button>
+      ) : (
+        <Button onClick={gerar} disabled={gerando}>
+          {gerando ? "Gerando…" : `Gerar ${escolhidos.length} S-2240`}
+        </Button>
+      )}
+    </>
+  )
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && fechar()}>
-      <DialogContent className={`bg-background w-[calc(100vw-2rem)] max-w-5xl sm:max-w-5xl max-h-[90dvh] overflow-y-auto overflow-x-hidden ${MODAL_RESPONSIVO}`}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <Layers className="w-5 h-5 text-primary" />
-            S-2240 em lote
-          </DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            Gera o S-2240 dos trabalhadores ativos que ainda não têm o evento para a matrícula atual. Os eventos ficam pendentes; o
-            envio é feito depois, na lista.
-          </DialogDescription>
-        </DialogHeader>
+    <Modal
+      open={isOpen}
+      onOpenChange={(o) => !o && fechar()}
+      size="xl"
+      icon={Layers}
+      tone="brand"
+      title="Gerar S-2240 em lote"
+      description="Para os trabalhadores ativos que ainda não têm S-2240. Os eventos ficam prontos para enviar; nada é enviado agora."
+      footer={rodape}
+    >
+      <div className="space-y-5">
+        {empresas.length > 1 && !resultado && (
+          <Field label="Empresa">
+            <Choice value={empresaId} onChange={(v) => { reiniciar(); setEmpresaId(v) }} options={empresas.map((e) => [e.id, e.razao_social] as const)} placeholder="Escolha a empresa" />
+          </Field>
+        )}
 
-        <div className="space-y-5 py-2">
-          <ErrorList errors={erros} title="Não foi possível gerar" />
+        {!resultado && pendentes.length > 0 && <Passos atual={passo} />}
 
-          {resultado && (
-            <Alert className={resultado.falhas.length ? "bg-warning/8 border-warning/30" : "bg-success/8 border-success/25"}>
-              <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle>
-                {resultado.gerados} S-2240 gerado(s){resultado.falhas.length > 0 && `, ${resultado.falhas.length} com problema`}
-              </AlertTitle>
-              {resultado.falhas.length > 0 && (
-                <AlertDescription className="text-sm">
-                  <ul className="list-disc pl-4 mt-1 space-y-1 max-h-40 overflow-y-auto">
-                    {resultado.falhas.map((f) => (
-                      <li key={f.vinculoId}>
-                        <strong>{f.nome || f.vinculoId}</strong>: {f.erros.join("; ")}
+        {erro && <ModalNotice tone="danger">{erro}</ModalNotice>}
+
+        {carregando ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">Carregando trabalhadores…</p>
+        ) : resultado ? (
+          <ResultadoLote resultado={resultado} />
+        ) : !empresaId ? null : !pendentes.length ? (
+          <div className="py-10 text-center">
+            <CheckCircle2 className="w-10 h-10 text-success mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm font-medium text-foreground">Todos os trabalhadores ativos já têm S-2240</p>
+            <p className="text-sm text-muted-foreground mt-1">Não há nada para gerar em lote agora.</p>
+          </div>
+        ) : passo === 0 ? (
+          // ------------------------------- Passo 1 -------------------------------
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+              <p className="text-sm text-foreground">
+                <strong>{pendentes.length}</strong> vínculo(s) ativo(s) sem S-2240 ·{" "}
+                <strong>{selecionados.size}</strong> selecionado(s)
+              </p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setSelecionados(new Set(pendentes.map((p) => p.id)))}>
+                  Marcar todos
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSelecionados(new Set())}>
+                  Desmarcar
+                </Button>
+              </div>
+            </div>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, CPF, matrícula ou cargo" className="pl-9" />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Os trabalhadores estão agrupados por cargo. Marque os grupos que têm a mesma condição de trabalho e gere um lote para cada condição.
+            </p>
+            <ul className="rounded-lg border border-border divide-y divide-border bg-card">
+              {grupos.map(([cargo, lista]) => {
+                const ids = lista.map((p) => p.id)
+                const marcados = ids.filter((id) => selecionados.has(id)).length
+                const aberto = abertos.has(cargo) || !!busca.trim()
+                return (
+                  <li key={cargo}>
+                    <div className="flex items-center gap-3 px-4 py-3">
+                      <Checkbox
+                        checked={marcados === ids.length ? true : marcados ? "indeterminate" : false}
+                        onCheckedChange={(v) => alternar(ids, !!v)}
+                        aria-label={`Selecionar ${cargo}`}
+                      />
+                      <button
+                        type="button"
+                        className="flex-1 min-w-0 flex items-center gap-2 text-left"
+                        onClick={() => {
+                          const n = new Set(abertos)
+                          n.has(cargo) ? n.delete(cargo) : n.add(cargo)
+                          setAbertos(n)
+                        }}
+                      >
+                        {aberto ? <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />}
+                        <span className="text-sm font-medium text-foreground truncate">{cargo}</span>
+                      </button>
+                      <span className="text-xs text-muted-foreground tabular-nums shrink-0">
+                        {marcados}/{ids.length}
+                      </span>
+                    </div>
+                    {aberto && (
+                      <ul className="bg-muted/30 border-t border-border">
+                        {lista.map((p) => (
+                          <li key={p.id} className="flex items-center gap-3 pl-11 pr-4 py-2">
+                            <Checkbox checked={selecionados.has(p.id)} onCheckedChange={(v) => alternar([p.id], !!v)} aria-label={`Selecionar ${p.nome}`} />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm text-foreground truncate">{p.nome}</p>
+                              <p className="text-xs text-muted-foreground">
+                                Matrícula {p.matricula} · admissão {dataBR(p.dataAdmissao)}
+                              </p>
+                            </div>
+                            {p.anterior && (
+                              <span className="hidden sm:inline-flex items-center gap-1 text-xs text-info shrink-0">
+                                <Repeat className="w-3.5 h-3.5" /> já teve S-2240
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ) : passo === 1 ? (
+          // ------------------------------- Passo 2 -------------------------------
+          <div className="space-y-6">
+            {comAnterior.length > 0 && (
+              <label className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 cursor-pointer">
+                <Checkbox checked={repetirAnterior} onCheckedChange={(v) => setRepetirAnterior(!!v)} className="mt-0.5" />
+                <span>
+                  <span className="text-sm font-medium text-foreground">
+                    Repetir o S-2240 anterior para quem já teve ({comAnterior.length})
+                  </span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">
+                    Readmitidos ou com outro vínculo: usa o mesmo ambiente, atividade e agentes do último S-2240 deles.
+                  </span>
+                </span>
+              </label>
+            )}
+
+            {precisamDeOrigem.length > 0 ? (
+              <section className="space-y-3">
+                <p className="text-sm font-medium text-foreground">
+                  Qual a condição de trabalho dos outros {precisamDeOrigem.length}?
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <Opcao
+                    ativo={origem === "semAgente"}
+                    onClick={() => setOrigem("semAgente")}
+                    icone={ShieldOff}
+                    titulo="Sem exposição a agente nocivo"
+                    texto="Atividades administrativas ou sem risco físico, químico ou biológico (código 09.01.001)."
+                  />
+                  <Opcao
+                    ativo={origem === "modelo"}
+                    onClick={() => setOrigem("modelo")}
+                    icone={Copy}
+                    titulo="Igual a um S-2240 já existente"
+                    texto="Copia ambiente, atividades, agentes e responsável de um evento já registrado."
+                    desabilitado={!modelos.length}
+                  />
+                </div>
+
+                {origem === "semAgente" ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-lg bg-muted/40 p-4">
+                    <Field label="Ambiente de trabalho *">
+                      {ambientes.length ? (
+                        <Choice
+                          value={ambienteId}
+                          onChange={setAmbienteId}
+                          options={ambientes.map((a) => [a.id, a.nome === a.dsc_setor ? a.nome : `${a.nome} · ${a.dsc_setor}`] as const)}
+                        />
+                      ) : (
+                        <p className="text-sm text-warning">
+                          Nenhum ambiente cadastrado.{" "}
+                          <Link href="/dashboard/sst-cadastros" className="underline font-medium">
+                            Cadastre em Ambientes e responsáveis
+                          </Link>
+                          .
+                        </p>
+                      )}
+                    </Field>
+                    <Field label="Atividades desempenhadas *">
+                      <Choice
+                        value={atividadeModo}
+                        onChange={(v) => setAtividadeModo(v as "cargo" | "texto")}
+                        options={[
+                          ["cargo", "Usar o cargo de cada trabalhador"],
+                          ["texto", "Escrever uma descrição para todos"],
+                        ]}
+                      />
+                    </Field>
+                    <Field label="Responsável técnico *" className="md:col-span-2">
+                      {responsaveis.length ? (
+                        <Choice
+                          value={responsavelId}
+                          onChange={setResponsavelId}
+                          options={responsaveis.map(
+                            (r) =>
+                              [
+                                r.id,
+                                `${/^Respons[aá]vel CPF/i.test(r.nome) ? `CPF ${r.cpf}` : r.nome}${r.nr_oc ? ` · ${r.ide_oc === "1" ? "CRM" : r.ide_oc === "4" ? "CREA" : "Conselho"} ${r.nr_oc}/${r.uf_oc}` : ""}`,
+                              ] as const
+                          )}
+                        />
+                      ) : (
+                        <p className="text-sm text-warning">
+                          Nenhum responsável cadastrado.{" "}
+                          <Link href="/dashboard/sst-cadastros" className="underline font-medium">
+                            Cadastre em Ambientes e responsáveis
+                          </Link>
+                          .
+                        </p>
+                      )}
+                    </Field>
+                    {atividadeModo === "cargo" ? (
+                      <p className="md:col-span-2 text-xs text-muted-foreground">
+                        Exemplo: “Exercer as atribuições do cargo de {(precisamDeOrigem[0]?.cargo ?? "agente administrativo").toLowerCase()}.”
+                      </p>
+                    ) : (
+                      <Field label="Descrição" className="md:col-span-2">
+                        <Textarea value={atividadeTexto} onChange={(e) => setAtividadeTexto(e.target.value)} maxLength={999} placeholder="Ex.: Realizar atendimento ao público, organizar documentos…" />
+                      </Field>
+                    )}
+                  </div>
+                ) : (
+                  <ul className="space-y-2 max-h-72 overflow-y-auto">
+                    {modelos.map((m) => (
+                      <li key={m.exposicaoId}>
+                        <button
+                          type="button"
+                          onClick={() => setModeloId(m.exposicaoId)}
+                          className={cn(
+                            "w-full text-left rounded-lg border p-3 transition-colors",
+                            modeloId === m.exposicaoId ? "border-primary ring-1 ring-primary bg-card" : "border-border bg-card hover:border-input"
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-sm font-medium text-foreground">{m.setor}</span>
+                            <span className="text-xs text-muted-foreground shrink-0">usado {m.total}x</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {m.agentes === AUSENCIA ? "Sem agente nocivo" : `Agentes: ${m.agentes || "—"}`}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{m.atividade}</p>
+                        </button>
                       </li>
                     ))}
                   </ul>
-                </AlertDescription>
-              )}
-            </Alert>
-          )}
-
-          <Field label="Empresa *">
-            <Choice
-              value={empresaId}
-              onChange={setEmpresaId}
-              options={empresas.map((e) => [e.id, `${e.razao_social} (${e.cnpj})`] as const)}
-              placeholder="Selecione a empresa"
-            />
-          </Field>
-
-          {empresaId && !carregando && pendentes.length === 0 && !erros.length && (
-            <Alert className="bg-success/8 border-success/25">
-              <CheckCircle2 className="h-4 w-4 text-success" />
-              <AlertDescription className="text-success">Todos os trabalhadores ativos já têm S-2240 para a matrícula atual.</AlertDescription>
-            </Alert>
-          )}
-
-          {pendentes.length > 0 && (
-            <>
-              <Section title="Como gerar">
-                <label className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-1" checked={copiarAnterior} onChange={(e) => setCopiarAnterior(e.target.checked)} />
-                  <span>
-                    Readmitidos: repetir o <strong>S-2240 anterior</strong> do próprio trabalhador (mesmo ambiente, atividade e agentes).
-                    <span className="text-muted-foreground"> {pendentes.filter((p) => p.anterior).length} têm S-2240 anterior.</span>
-                  </span>
-                </label>
-                <Field label={`Modelo para quem não tem S-2240 anterior (${usamModelo} selecionado(s))`}>
-                  <Choice
-                    value={modeloId}
-                    onChange={setModeloId}
-                    options={modelos.map(
-                      (m) => [m.exposicaoId, `${m.setor} · ${m.agentes || "sem agentes"} · usado ${m.total}x`] as const
-                    )}
-                    placeholder={modelos.length ? "Escolha um modelo" : "Nenhum S-2240 existente para usar como modelo"}
-                  />
-                  {modeloId && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Atividade: {modelos.find((m) => m.exposicaoId === modeloId)?.atividade}
-                    </p>
-                  )}
-                </Field>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Início da condição *">
-                    <Choice
-                      value={tipoData}
-                      onChange={(v) => setTipoData(v as "admissao" | "fixa")}
-                      options={[["admissao", "Data de admissão do vínculo atual"], ["fixa", "Data fixa (nunca antes da admissão)"]]}
-                    />
-                  </Field>
-                  {tipoData === "fixa" && (
-                    <Field label="Data">
-                      <TextInput type="date" value={dataFixa} onChange={(e) => setDataFixa(e.target.value)} />
-                    </Field>
-                  )}
-                  <Field label="Não começar antes de">
-                    <TextInput type="date" value={dataMinima} onChange={(e) => setDataMinima(e.target.value)} />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Início da obrigatoriedade de SST no eSocial para a empresa. Sugerido: início do primeiro S-2240 já enviado.
-                    </p>
-                  </Field>
-                </div>
-                {responsaveis.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-sm">Responsável pelos registros (deixe em branco para manter o do modelo):</p>
-                    {responsaveis.map((r) => (
-                      <label key={r.id} className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={respOverride.includes(r.id)}
-                          onChange={(e) =>
-                            setRespOverride(e.target.checked ? [...respOverride, r.id] : respOverride.filter((x) => x !== r.id))
-                          }
-                        />
-                        {r.nome} · CPF {r.cpf}
-                        {r.nr_oc && ` · ${r.ide_oc === "1" ? "CRM" : r.ide_oc === "4" ? "CREA" : "Conselho"} ${r.nr_oc}/${r.uf_oc}`}
-                      </label>
-                    ))}
-                  </div>
                 )}
-                <Alert className="bg-muted border-border">
-                  <Info className="h-4 w-4" />
-                  <AlertDescription className="text-sm">
-                    Confira se o modelo vale para os trabalhadores selecionados: o S-2240 declara a exposição real de cada um. Use o
-                    filtro abaixo para separar por cargo ou setor e gere um lote por modelo.
-                  </AlertDescription>
-                </Alert>
-              </Section>
+              </section>
+            ) : (
+              <ModalNotice tone="info">Todos os selecionados vão repetir o S-2240 anterior.</ModalNotice>
+            )}
 
-              <div className="flex flex-wrap items-center gap-3">
-                <TextInput
-                  value={filtro}
-                  onChange={(e) => setFiltro(e.target.value)}
-                  placeholder="Filtrar por nome, CPF, matrícula, cargo ou setor anterior"
-                  className="max-w-md"
-                />
-                <span className="text-sm text-muted-foreground">
-                  {selecionados.size} de {pendentes.length} selecionado(s)
-                </span>
+            <section className="space-y-3">
+              <p className="text-sm font-medium text-foreground">A partir de quando?</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Field label="Início da condição">
+                  <Choice
+                    value={dataModo}
+                    onChange={(v) => setDataModo(v as "admissao" | "fixa")}
+                    options={[
+                      ["admissao", "Data de admissão de cada um"],
+                      ["fixa", "Uma data para todos"],
+                    ]}
+                  />
+                </Field>
+                {dataModo === "fixa" && (
+                  <Field label="Data">
+                    <Input type="date" value={dataFixa} onChange={(e) => setDataFixa(e.target.value)} />
+                  </Field>
+                )}
               </div>
-
-              <div className="rounded-lg border border-border overflow-x-auto bg-card max-h-80 overflow-y-auto">
+              <p className="text-xs text-muted-foreground">
+                A data nunca fica antes da admissão
+                {dataMinima ? ` nem antes de ${dataBR(dataMinima)}, início das obrigações de SST da empresa no eSocial` : ""}.
+              </p>
+            </section>
+          </div>
+        ) : (
+          // ------------------------------- Passo 3 -------------------------------
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Resumo numero={escolhidos.length} texto="eventos serão gerados" />
+              <Resumo numero={escolhidos.length - precisamDeOrigem.length} texto="repetem o S-2240 anterior" />
+              <Resumo
+                numero={precisamDeOrigem.length}
+                texto={origem === "semAgente" ? "sem agente nocivo" : "copiados do modelo"}
+              />
+            </div>
+            <ModalNotice tone="warning" title="Confira antes de gerar">
+              O S-2240 declara a exposição real de cada trabalhador. Os eventos ficam em “Prontos para enviar” e podem ser excluídos
+              antes do envio.
+            </ModalNotice>
+            <div className="rounded-lg border border-border overflow-hidden">
+              <div className="max-h-80 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted text-left text-xs text-muted-foreground sticky top-0">
+                  <thead className="bg-muted/60 text-left text-xs uppercase tracking-[0.04em] text-muted-foreground sticky top-0">
                     <tr>
-                      <th className="p-2">
-                        <input type="checkbox" checked={todosVisiveisMarcados} onChange={alternarVisiveis} aria-label="Selecionar todos" />
-                      </th>
-                      <th className="p-2">Nome</th>
-                      <th className="p-2">Matrícula</th>
-                      <th className="p-2">Cargo</th>
-                      <th className="p-2">Admissão</th>
-                      <th className="p-2">S-2240 anterior</th>
+                      <th className="px-4 py-2.5 font-medium">Trabalhador</th>
+                      <th className="px-3 py-2.5 font-medium hidden sm:table-cell">Início</th>
+                      <th className="px-4 py-2.5 font-medium">Condição</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {visiveis.map((p) => (
-                      <tr key={p.id} className="border-t border-border">
-                        <td className="p-2">
-                          <input
-                            type="checkbox"
-                            checked={selecionados.has(p.id)}
-                            onChange={(e) => {
-                              const next = new Set(selecionados)
-                              if (e.target.checked) next.add(p.id)
-                              else next.delete(p.id)
-                              setSelecionados(next)
-                            }}
-                          />
-                        </td>
-                        <td className="p-2">{p.nome}</td>
-                        <td className="p-2">{p.matricula}</td>
-                        <td className="p-2">{p.cargo ?? "-"}</td>
-                        <td className="p-2 whitespace-nowrap">{fmtData(p.dataAdmissao)}</td>
-                        <td className="p-2 text-xs">
-                          {p.anterior ? `${p.anterior.setor} · ${p.anterior.agentes}` : <span className="text-muted-foreground">nenhum</span>}
-                        </td>
-                      </tr>
-                    ))}
+                  <tbody className="divide-y divide-border bg-card">
+                    {escolhidos.map((p) => {
+                      const c = comoDe(p)
+                      const Icone = c.icone
+                      return (
+                        <tr key={p.id}>
+                          <td className="px-4 py-2.5">
+                            <p className="text-foreground">{p.nome}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Matrícula {p.matricula}
+                              <span className="sm:hidden"> · início {dataBR(inicioDe(p))}</span>
+                            </p>
+                          </td>
+                          <td className="px-3 py-2.5 text-muted-foreground tabular-nums hidden sm:table-cell">{dataBR(inicioDe(p))}</td>
+                          <td className="px-4 py-2.5">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
+                              <Icone className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> {c.texto}
+                            </span>
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}
 
-        <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-6 px-6 py-4 bg-card border-t border-border flex flex-col-reverse sm:flex-row sm:justify-end gap-2 [&>*]:w-full sm:[&>*]:w-auto">
-          <Button type="button" variant="outline" onClick={fechar} disabled={gerando}>
-            Fechar
-          </Button>
-          {pendentes.length > 0 && (
-            <Button type="button" onClick={gerar} disabled={gerando || carregando || !selecionados.size}>
-              {gerando ? "Gerando..." : `Gerar ${selecionados.size} S-2240`}
-            </Button>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+// ---------------------------------------------------------------------------
+
+function Passos({ atual }: { atual: number }) {
+  return (
+    <ol className="flex items-center gap-2">
+      {PASSOS.map((p, i) => (
+        <li key={p} className="flex items-center gap-2 flex-1 min-w-0">
+          <span
+            className={cn(
+              "w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0",
+              i < atual ? "bg-success/15 text-success" : i === atual ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+            )}
+          >
+            {i < atual ? "✓" : i + 1}
+          </span>
+          <span className={cn("text-sm truncate", i === atual ? "font-medium text-foreground" : "text-muted-foreground")}>{p}</span>
+          {i < PASSOS.length - 1 && <span className="flex-1 h-px bg-border min-w-4" />}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Opcao({
+  ativo,
+  onClick,
+  icone: Icone,
+  titulo,
+  texto,
+  desabilitado,
+}: {
+  ativo: boolean
+  onClick: () => void
+  icone: typeof Layers
+  titulo: string
+  texto: string
+  desabilitado?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={desabilitado}
+      className={cn(
+        "text-left rounded-lg border p-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+        ativo ? "border-primary ring-1 ring-primary bg-card" : "border-border bg-card hover:border-input"
+      )}
+    >
+      <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <Icone className="w-4 h-4 text-brand-strong" /> {titulo}
+      </span>
+      <span className="block text-xs text-muted-foreground mt-1 leading-relaxed">{texto}</span>
+    </button>
+  )
+}
+
+function Resumo({ numero, texto }: { numero: number; texto: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-card px-4 py-3">
+      <p className="text-2xl font-semibold tabular-nums text-foreground">{numero}</p>
+      <p className="text-xs text-muted-foreground">{texto}</p>
+    </div>
+  )
+}
+
+function ResultadoLote({ resultado }: { resultado: Resultado }) {
+  return (
+    <div className="space-y-4">
+      <div className="py-6 text-center">
+        <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-3" strokeWidth={1.5} />
+        <p className="text-lg font-semibold text-foreground">{resultado.gerados} S-2240 gerado(s)</p>
+        <p className="text-sm text-muted-foreground mt-1">Eles estão em “Prontos para enviar”. Nada foi enviado ao eSocial ainda.</p>
+      </div>
+      {resultado.falhas.length > 0 && (
+        <ModalNotice tone="warning" title={`${resultado.falhas.length} não foram gerados`}>
+          <ul className="mt-1 space-y-1 max-h-48 overflow-y-auto">
+            {resultado.falhas.map((f) => (
+              <li key={f.vinculoId} className="flex gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                <span>
+                  <strong>{f.nome || f.vinculoId}</strong>: {f.erros.join("; ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </ModalNotice>
+      )}
+    </div>
   )
 }

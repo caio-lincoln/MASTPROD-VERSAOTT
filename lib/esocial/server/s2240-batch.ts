@@ -80,6 +80,11 @@ export async function listarPendentes(empresaId: string) {
     [empresaId]
   )
 
+  const ambientes = await query<{ id: string; nome: string; dsc_setor: string }>(
+    "SELECT id, nome, dsc_setor FROM ambientes_trabalho WHERE empresa_id = $1 AND ativo ORDER BY nome",
+    [empresaId]
+  )
+
   // Sugestão de data mínima: início do primeiro S-2240 da empresa (aproxima o início da
   // obrigatoriedade dos eventos de SST, antes da qual o eSocial não aceita a condição)
   const primeiro = await queryOne<{ min: string | null }>(
@@ -103,6 +108,7 @@ export async function listarPendentes(empresaId: string) {
       .map<Modelo>((m) => ({ exposicaoId: m.id, setor: m.dsc_setor, atividade: m.dsc_ativ_des, agentes: m.agentes, total: Number(m.total) }))
       .sort((a, b) => b.total - a.total),
     responsaveis,
+    ambientes,
   }
 }
 
@@ -169,6 +175,11 @@ export interface LoteParams {
   dataMinima?: string | null
   /** Substitui os responsáveis do modelo, se informado */
   responsavelIds?: string[] | null
+  /**
+   * Alternativa ao modelo para quem não tem S-2240 anterior: condição sem agente nocivo
+   * (09.01.001) no ambiente informado. Sem atividade, usa "Exercer as atribuições do cargo".
+   */
+  semAgente?: { ambienteId: string; atividade?: string | null; responsavelIds?: string[] | null } | null
 }
 
 export interface ResultadoLote {
@@ -200,8 +211,20 @@ export async function gerarLoteS2240(userId: string, p: LoteParams): Promise<Res
     }
     try {
       const fonteId = p.copiarAnterior && t.anterior ? t.anterior.exposicaoId : p.modeloExposicaoId
-      if (!fonteId) throw new ValidationError(["Sem S-2240 anterior e nenhum modelo escolhido."])
-      const base = await modelo(fonteId)
+      let base: Awaited<ReturnType<typeof exposicaoComoModelo>>
+      if (fonteId) base = await modelo(fonteId)
+      else if (p.semAgente?.ambienteId) {
+        const cargo = (t.cargo ?? "").trim()
+        base = {
+          ambienteId: p.semAgente.ambienteId,
+          dscAtivDes:
+            p.semAgente.atividade?.trim() ||
+            (cargo ? `Exercer as atribuições do cargo de ${cargo.toLowerCase()}.` : "Exercer as atribuições do cargo."),
+          obsCompl: null,
+          responsavelIds: p.semAgente.responsavelIds ?? [],
+          agentes: [{ codAgNoc: "09.01.001" }] as S2240Input["agentes"],
+        }
+      } else throw new ValidationError(["Sem S-2240 anterior e nenhum modelo escolhido."])
 
       // A condição do vínculo atual não pode começar antes da admissão
       const admissao = t.dataAdmissao
