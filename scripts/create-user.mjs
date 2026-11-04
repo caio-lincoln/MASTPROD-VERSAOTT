@@ -13,13 +13,17 @@ if (existsSync(".env.local")) {
   }
 }
 
-const [, , argEmail, argPassword, argName, argRole] = process.argv
+// --se-nao-existir: modo de inicialização do servidor. Usa SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD,
+// só cria o usuário se ele ainda não existir (não troca senha) e não falha sem as variáveis.
+const inicializacao = process.argv.includes("--se-nao-existir")
+const [, , argEmail, argPassword, argName, argRole] = process.argv.filter((a) => a !== "--se-nao-existir")
 const email = (argEmail || process.env.SEED_ADMIN_EMAIL || "").trim().toLowerCase()
 const password = argPassword || process.env.SEED_ADMIN_PASSWORD
 const nome = argName || "Administrador"
 const role = argRole || "admin"
 
 if (!email || !password) {
+  if (inicializacao) process.exit(0)
   console.error("Uso: node scripts/create-user.mjs <email> <senha> [nome] [admin|user]")
   process.exit(1)
 }
@@ -31,11 +35,13 @@ const client = new pg.Client({
 })
 await client.connect()
 const hash = await bcrypt.hash(password, 12)
-await client.query(
-  `INSERT INTO app_users (email, nome, senha_hash, role)
-   VALUES ($1, $2, $3, $4)
-   ON CONFLICT (email) DO UPDATE SET senha_hash = EXCLUDED.senha_hash, role = EXCLUDED.role, ativo = TRUE`,
+const { rowCount } = await client.query(
+  inicializacao
+    ? `INSERT INTO app_users (email, nome, senha_hash, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`
+    : `INSERT INTO app_users (email, nome, senha_hash, role)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO UPDATE SET senha_hash = EXCLUDED.senha_hash, role = EXCLUDED.role, ativo = TRUE`,
   [email, nome, hash, role]
 )
 await client.end()
-console.log(`Usuário ${email} (${role}) pronto.`)
+console.log(inicializacao && !rowCount ? `Usuário ${email} já existe.` : `Usuário ${email} (${role}) pronto.`)

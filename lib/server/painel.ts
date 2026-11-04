@@ -26,7 +26,7 @@ export function painelEmpresas(ids: string[] | null): Promise<LinhaEmpresa[]> {
             (SELECT count(*) FROM funcionario_vinculos v
               WHERE v.empresa_id = e.id AND v.status = 'ativo' AND v.matricula IS NOT NULL
                 AND NOT EXISTS (SELECT 1 FROM esocial_eventos ev
-                                 WHERE ev.funcionario_id = v.funcionario_id AND ev.tipo_evento = 'S-2240'
+                                 WHERE ev.funcionario_id = v.funcionario_id AND ev.tipo_evento = 'S-2240' AND ev.status <> 'excluido'
                                    AND position('<matricula>' || v.matricula || '</matricula>' IN coalesce(ev.xml_envio, '')) > 0))::int AS sem_s2240,
             (SELECT count(*) FROM esocial_eventos ev WHERE ev.empresa_id = e.id AND ev.origem <> 'esocial' AND ev.status IN ('pendente', 'rascunho', 'validado'))::int AS prontos,
             (SELECT count(*) FROM esocial_eventos ev WHERE ev.empresa_id = e.id AND ev.status IN ('enviado', 'processando'))::int AS aguardando,

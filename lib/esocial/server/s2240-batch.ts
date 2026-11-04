@@ -51,7 +51,7 @@ export async function listarPendentes(empresaId: string) {
         AND NOT EXISTS (
           SELECT 1 FROM esocial_eventos ev
            WHERE ev.funcionario_id = f.id
-             AND ev.tipo_evento = 'S-2240'
+             AND ev.tipo_evento = 'S-2240' AND ev.status <> 'excluido'
              AND position('<matricula>' || v.matricula || '</matricula>' IN coalesce(ev.xml_envio, '')) > 0
         )
       ORDER BY f.nome, v.data_admissao`,
@@ -113,7 +113,7 @@ export async function listarPendentes(empresaId: string) {
 }
 
 /** Converte uma exposição gravada nos dados de entrada do S-2240 (ambiente, atividade, agentes, responsáveis). */
-async function exposicaoComoModelo(exposicaoId: string, empresaId: string) {
+export async function exposicaoComoModelo(exposicaoId: string, empresaId: string) {
   const x = await queryOne(
     "SELECT id, ambiente_id, dsc_ativ_des, obs_compl FROM exposicoes_trabalhador WHERE id = $1 AND empresa_id = $2",
     [exposicaoId, empresaId]

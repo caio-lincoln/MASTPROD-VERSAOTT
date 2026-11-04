@@ -99,10 +99,12 @@ const ROTULO_STATUS: Record<string, { texto: string; tipo: "success" | "warning"
   processado: { texto: "Processado", tipo: "success" },
   erro: { texto: "Com erro", tipo: "error" },
   rejeitado: { texto: "Recusado", tipo: "error" },
+  excluido: { texto: "Excluído no eSocial", tipo: "default" },
+  retificado: { texto: "Substituído (retificado)", tipo: "default" },
 }
 
 const statusDe = (e: EventoRow) =>
-  e.origem === "esocial" ? { texto: "Histórico", tipo: "default" as const } : ROTULO_STATUS[e.status] ?? { texto: e.status, tipo: "default" as const }
+  e.origem === "esocial" && e.status === "processado" ? { texto: "Histórico", tipo: "default" as const } : ROTULO_STATUS[e.status] ?? { texto: e.status, tipo: "default" as const }
 
 const tag = (xml: string | null, nome: string) => (xml ? xml.match(new RegExp(`<${nome}>([^<]+)</${nome}>`))?.[1] ?? null : null)
 const dataBR = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : null)
@@ -118,10 +120,12 @@ function resumo(e: EventoRow): string {
   }
   if (e.tipo_evento === "S-2220") return `ASO de ${dataBR(tag(x, "dtAso")) ?? "—"}`
   if (e.tipo_evento === "S-2210") return `Acidente em ${dataBR(tag(x, "dtAcid")) ?? "—"}`
+  if (e.tipo_evento === "S-3000") return `Exclui o ${tag(x, "tpEvento") ?? "evento"} de recibo ${tag(x, "nrRecEvt") ?? "—"}`
   return e.tipo_evento
 }
 
 const NOMES_EVENTO: Record<string, string> = {
+  "S-3000": "Exclusão de evento",
   "S-2240": "Condições ambientais",
   "S-2220": "Saúde do trabalhador (ASO)",
   "S-2210": "Acidente de trabalho (CAT)",
@@ -150,6 +154,8 @@ export default function ESocialContent({ environment }: { environment: "producti
   const [novo, setNovo] = useState<"S-2240" | "S-2220" | "S-2210" | "lote" | null>(null)
   const [detalhe, setDetalhe] = useState<EventoRow | null>(null)
   const [excluir, setExcluir] = useState<EventoRow | null>(null)
+  const [excluirEsocial, setExcluirEsocial] = useState<EventoRow | null>(null)
+  const [retificar, setRetificar] = useState<EventoRow | null>(null)
   const [envio, setEnvio] = useState<EventoRow[] | null>(null)
   const [progresso, setProgresso] = useState<{ feitos: number; total: number; ok: number; falhas: number } | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
@@ -342,6 +348,8 @@ export default function ESocialContent({ environment }: { environment: "producti
     onRegenerar: regenerar,
     onBaixar: baixarXml,
     onExcluir: setExcluir,
+    onExcluirEsocial: setExcluirEsocial,
+    onRetificar: setRetificar,
   }
 
   return (
@@ -636,6 +644,17 @@ export default function ESocialContent({ environment }: { environment: "producti
 
       {/* Formulários */}
       {novo === "S-2240" && <EventS2240Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
+      {retificar && (
+        <EventS2240Modal
+          isOpen
+          retificarEventoId={retificar.id}
+          onClose={() => setRetificar(null)}
+          onCreated={() => {
+            carregar()
+            setGrupo("prontos")
+          }}
+        />
+      )}
       {novo === "S-2220" && <EventS2220Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
       {novo === "S-2210" && <EventS2210Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
       {novo === "lote" && (
@@ -700,6 +719,28 @@ export default function ESocialContent({ environment }: { environment: "producti
       </Modal>
 
       <ConfirmModal
+        open={!!excluirEsocial}
+        onOpenChange={(o) => !o && setExcluirEsocial(null)}
+        icon={Trash2}
+        title="Excluir no eSocial"
+        description="Gera o evento S-3000, que anula este evento no eSocial. Ele vai para “Prontos para enviar”; o evento só fica excluído depois que você enviar o S-3000 e o eSocial aceitar. Para corrigir dados, prefira Retificar."
+        alvo={excluirEsocial ? `${excluirEsocial.tipo_evento} · ${excluirEsocial.funcionario?.nome ?? ""} · recibo ${excluirEsocial.recibo ?? "—"}` : ""}
+        confirmLabel="Gerar exclusão (S-3000)"
+        onConfirm={async () => {
+          if (!excluirEsocial) return
+          const res = await fetch(`/api/esocial/events/${excluirEsocial.id}/excluir`, { method: "POST" })
+          const body = await res.json().catch(() => null)
+          if (!res.ok) toast.error(body?.errors?.join(" ") || body?.error?.message || "Não foi possível gerar a exclusão.")
+          else {
+            toast.success("Exclusão (S-3000) gerada. Envie-a em “Prontos para enviar”.")
+            setGrupo("prontos")
+          }
+          setExcluirEsocial(null)
+          await carregar()
+        }}
+      />
+
+      <ConfirmModal
         open={!!excluir}
         onOpenChange={(o) => !o && setExcluir(null)}
         icon={Trash2}
@@ -728,6 +769,8 @@ function Acoes({
   onRegenerar,
   onBaixar,
   onExcluir,
+  onExcluirEsocial,
+  onRetificar,
 }: {
   e: EventoRow
   ocupado: boolean
@@ -737,7 +780,11 @@ function Acoes({
   onRegenerar: (e: EventoRow) => void
   onBaixar: (e: EventoRow, t: "envio" | "retorno") => void
   onExcluir: (e: EventoRow) => void
+  onExcluirEsocial: (e: EventoRow) => void
+  onRetificar: (e: EventoRow) => void
 }) {
+  // Aceito pelo eSocial e ainda vigente: pode ser retificado ou excluído (S-3000)
+  const vigente = e.status === "processado" && !!e.recibo && ["S-2210", "S-2220", "S-2240"].includes(e.tipo_evento)
   const g = grupoDe(e)
   return (
     <div className="flex items-center justify-end gap-1">
@@ -773,6 +820,19 @@ function Acoes({
             <DropdownMenuItem onClick={() => onBaixar(e, "retorno")}>
               <Download className="w-4 h-4" /> Baixar XML de retorno
             </DropdownMenuItem>
+          )}
+          {vigente && (
+            <>
+              <DropdownMenuSeparator />
+              {e.tipo_evento === "S-2240" && (
+                <DropdownMenuItem onClick={() => onRetificar(e)}>
+                  <FileText className="w-4 h-4" /> Retificar (corrigir)
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => onExcluirEsocial(e)} className="text-destructive focus:text-destructive">
+                <Trash2 className="w-4 h-4" /> Excluir no eSocial
+              </DropdownMenuItem>
+            </>
           )}
           {(g === "prontos" || g === "erros") && (
             <>

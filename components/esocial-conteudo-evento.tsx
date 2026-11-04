@@ -245,5 +245,14 @@ export function ConteudoEvento({ tipo, xml }: { tipo: string; xml: string | null
   if (tipo === "S-2240") return <ConteudoS2240 doc={doc} />
   if (tipo === "S-2220") return <ConteudoS2220 doc={doc} />
   if (tipo === "S-2210") return <ConteudoS2210 doc={doc} />
+  if (tipo === "S-3000")
+    return (
+      <DetailSection title="Exclusão de evento" icon={FileText}>
+        <ModalNotice tone="warning" title={`Exclui o ${txt(doc, "tpEvento") ?? "evento"} no eSocial`}>
+          Recibo do evento excluído: <span className="font-mono break-all">{txt(doc, "nrRecEvt")}</span>. Quando o eSocial aceitar, o evento original
+          deixa de valer.
+        </ModalNotice>
+      </DetailSection>
+    )
   return null
 }

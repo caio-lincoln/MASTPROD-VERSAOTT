@@ -34,6 +34,8 @@ interface EventS2240ModalProps {
   isOpen: boolean
   onClose: () => void
   onCreated?: () => void
+  /** Retificação: id do S-2240 aceito que será substituído (o formulário abre preenchido) */
+  retificarEventoId?: string | null
 }
 
 const NOVO = "__novo__"
@@ -161,7 +163,9 @@ interface DadosRascunho {
   obs: string
 }
 
-export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS2240ModalProps) {
+export default function EventS2240Modal({ isOpen, onClose, onCreated, retificarEventoId }: EventS2240ModalProps) {
+  const retificando = !!retificarEventoId
+  const [reciboOriginal, setReciboOriginal] = useState<string | null>(null)
   const t = useTrabalhador(isOpen)
   const [ambientes, setAmbientes] = useState<any[]>([])
   const [responsaveis, setResponsaveis] = useState<ResponsavelRow[]>([])
@@ -230,7 +234,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
   // S-2240 anterior do mesmo vínculo: o novo evento registra uma mudança de condição
   useEffect(() => {
     setAnterior(null)
-    if (!t.funcionarioId || !t.matricula) return
+    if (retificando || !t.funcionarioId || !t.matricula) return
     db.from("esocial_eventos")
       .select("status, xml_envio, created_at")
       .eq("funcionario_id", t.funcionarioId)
@@ -245,7 +249,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
         else if (dtSugerida) setDtIni((d) => d || dtSugerida)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t.funcionarioId, t.matricula, dtSugerida])
+  }, [t.funcionarioId, t.matricula, dtSugerida, retificando])
 
   const somenteAusencia = agentes.length === 1 && agentes[0].codAgNoc === AUSENCIA
 
@@ -266,7 +270,8 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
     obs,
   }
   const rascunhos = useRascunhos("S-2240", isOpen, dados, {
-    vazio: !t.funcionarioId && !dscAtivDes.trim() && !agentes.some((a) => a.codAgNoc),
+    // Retificação não vira rascunho: os dados vêm do evento original
+    vazio: retificando || (!t.funcionarioId && !dscAtivDes.trim() && !agentes.some((a) => a.codAgNoc)),
     resumo: t.funcionario ? `${t.funcionario.nome}${t.matricula ? ` · matrícula ${t.matricula}` : ""}` : "",
   })
 
@@ -283,7 +288,10 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
   }
 
   const continuarRascunho = (r: { dados: DadosRascunho } & Parameters<typeof rascunhos.abrir>[0]) => {
-    const d = rascunhos.abrir(r)
+    aplicar(rascunhos.abrir(r))
+  }
+
+  const aplicar = (d: DadosRascunho) => {
     setDtIni(d.dtIni)
     setDtFim(d.dtFim)
     setNovoAmb(d.novoAmb)
@@ -302,6 +310,53 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
     }
     t.restaurar(d.trabalhador)
   }
+
+  // Retificação: abre com os dados do S-2240 aceito
+  useEffect(() => {
+    setReciboOriginal(null)
+    if (!isOpen || !retificarEventoId) return
+    fetch(`/api/esocial/events/${retificarEventoId}/dados`)
+      .then(async (r) => {
+        const b = await r.json()
+        if (!r.ok) throw new Error(b?.error?.message || "Não foi possível carregar o evento original.")
+        return b
+      })
+      .then((b) => {
+        setReciboOriginal(b.recibo)
+        const s = (v: unknown) => (v === null || v === undefined ? "" : String(v).replace(".", ","))
+        aplicar({
+          trabalhador: { empresaId: b.empresaId, funcionarioId: b.funcionarioId, matricula: b.matricula ?? "" },
+          dtIni: b.dtIniCondicao ?? "",
+          dtFim: b.dtFimCondicao ?? "",
+          ambienteId: b.ambienteId,
+          novoAmb: { localAmb: "1", dscSetor: "", tpInsc: "1", nrInsc: "" },
+          dscAtivDes: b.dscAtivDes ?? "",
+          agentes: (b.agentes ?? []).map((a: any) => ({
+            ...novoAgente(),
+            codAgNoc: a.codAgNoc ?? "",
+            dscAgNoc: a.dscAgNoc ?? "",
+            tpAval: a.tpAval ?? "",
+            intConc: s(a.intConc),
+            limTol: s(a.limTol),
+            unMed: a.unMed ? String(a.unMed) : "",
+            tecMedicao: a.tecMedicao ?? "",
+            nrProcJud: a.nrProcJud ?? "",
+            utilizEPC: a.utilizEPC ?? "0",
+            eficEpc: a.eficEpc ?? "",
+            utilizEPI: a.utilizEPI ?? "0",
+            eficEpi: a.eficEpi ?? "",
+            epis: (a.epis ?? []).join(", "),
+            epiCompl: a.epiCompl ?? novoAgente().epiCompl,
+          })),
+          respSelecionados: b.responsavelIds ?? [],
+          respEdicoes: {},
+          novoResp: NOVO_RESP_VAZIO,
+          obs: b.obsCompl ?? "",
+        })
+      })
+      .catch((err) => setErrors([err.message]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, retificarEventoId])
 
   const fechar = () => {
     if (saving) return
@@ -390,9 +445,14 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
             }
           : null,
         obsCompl: obs || null,
+        eventoAlvoId: retificarEventoId ?? null,
       })
       rascunhos.concluir()
-      toast.success("Evento S-2240 gerado. Ele está na lista de eventos, pronto para enviar.")
+      toast.success(
+        retificando
+          ? "Retificação gerada. Ela está em Prontos para enviar; ao ser aceita, substitui o evento original."
+          : "Evento S-2240 gerado. Ele está na lista de eventos, pronto para enviar."
+      )
       limpar()
       onCreated?.()
       onClose()
@@ -410,15 +470,24 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Wind className="w-5 h-5 text-brand" />
-            S-2240 · Condições ambientais do trabalho
+            {retificando ? "Retificar S-2240" : "S-2240 · Condições ambientais do trabalho"}
           </DialogTitle>
           <DialogDescription>
-            Informe a que agentes nocivos o trabalhador fica exposto. O evento é validado ao gerar e enviado depois, pela lista de eventos.
+            {retificando
+              ? "Corrija o que estiver errado. A retificação substitui o evento já aceito pelo eSocial; ela é validada ao gerar e enviada depois, pela lista de eventos."
+              : "Informe a que agentes nocivos o trabalhador fica exposto. O evento é validado ao gerar e enviado depois, pela lista de eventos."}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <RascunhosSalvos rascunhos={rascunhos.outros} onContinuar={continuarRascunho} onDescartar={rascunhos.descartar} />
+          {retificando ? (
+            <div className="rounded-lg border border-info/25 bg-info/8 px-4 py-3 text-sm text-foreground">
+              Retificando o evento de recibo <span className="font-mono">{reciboOriginal ?? "…"}</span>. Quando o eSocial aceitar, o original
+              fica como “Substituído”.
+            </div>
+          ) : (
+            <RascunhosSalvos rascunhos={rascunhos.outros} onContinuar={continuarRascunho} onDescartar={rascunhos.descartar} />
+          )}
 
           <div id="s2240-erros">
             <ErrorList errors={errors} />
@@ -771,7 +840,7 @@ export default function EventS2240Modal({ isOpen, onClose, onCreated }: EventS22
             <Textarea value={obs} onChange={(e) => setObs(e.target.value)} maxLength={999} className="min-h-[72px]" />
           </Section>
 
-          <RodapeFormulario salvoEm={rascunhos.salvoEm} saving={saving} rotuloGerar="Gerar S-2240" onFechar={fechar} onSalvarRascunho={salvarRascunho} />
+          <RodapeFormulario salvoEm={rascunhos.salvoEm} saving={saving} rotuloGerar={retificando ? "Gerar retificação" : "Gerar S-2240"} onFechar={fechar} onSalvarRascunho={salvarRascunho} />
         </form>
       </DialogContent>
     </Dialog>

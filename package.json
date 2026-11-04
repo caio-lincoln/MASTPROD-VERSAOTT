@@ -9,7 +9,7 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint app components lib supabase --ext .js,.jsx,.ts,.tsx",
-    "start": "next start",
+    "start": "node scripts/db-migrate.mjs && node scripts/create-user.mjs --se-nao-existir && next start",
     "validate:s1000": "node scripts/validate-s1000.js",
     "db:init": "node scripts/localdb.mjs init",
     "db:start": "node scripts/localdb.mjs start",

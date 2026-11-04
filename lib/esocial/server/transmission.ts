@@ -2,6 +2,7 @@ import "server-only"
 import { SignedXml } from "xml-crypto"
 import { query, queryOne } from "@/lib/server/db"
 import { HttpError } from "@/lib/server/access"
+import { aplicarResultadoNoAlvo } from "./exclusao"
 import { ESOCIAL_COMM_PACKAGE } from "../config"
 import { decryptCertificateSecret } from "../certificates/secret"
 import { loadPfx } from "../certificates/pfx"
@@ -347,6 +348,8 @@ export async function consultEventById(eventId: string): Promise<ConsultResult> 
       "UPDATE esocial_eventos SET status = 'processado', recibo = $1, mensagem_erro = NULL, xml_retorno = $2 WHERE id = $3",
       [recibo, responseText, eventId]
     )
+    // Exclusão (S-3000) ou retificação aceita: o evento original deixa de valer
+    await aplicarResultadoNoAlvo(eventId)
     return { status: "processado", protocolo: ev.protocolo, recibo, codigo: cdEvento, mensagem: descEvento }
   }
 

@@ -47,6 +47,8 @@ export interface S2240Input {
   obsCompl?: string | null
   indRetif?: "1" | "2"
   nrRecibo?: string | null
+  /** Retificação: evento aceito que esta versão substitui (conferido na rota) */
+  eventoAlvoId?: string | null
 }
 
 export class ValidationError extends HttpError {
@@ -274,10 +276,10 @@ export async function createS2240Event(userId: string, input: S2240Input) {
     const { id: idEvento, xml } = buildS2240XML(data)
     const { rows: [evento] } = await client.query(
       `INSERT INTO esocial_eventos
-         (empresa_id, funcionario_id, tipo_evento, referencia_id, id_evento, ind_retif, nr_recibo_retif, xml_envio, status, created_by)
-       VALUES ($1, $2, 'S-2240', $3, $4, $5, $6, $7, 'pendente', $8)
+         (empresa_id, funcionario_id, tipo_evento, referencia_id, id_evento, ind_retif, nr_recibo_retif, xml_envio, status, created_by, evento_alvo_id)
+       VALUES ($1, $2, 'S-2240', $3, $4, $5, $6, $7, 'pendente', $8, $9)
        RETURNING id, id_evento, status`,
-      [input.empresaId, input.funcionarioId, exposicao.id, idEvento, data.indRetif, data.nrRecibo ?? null, xml, userId]
+      [input.empresaId, input.funcionarioId, exposicao.id, idEvento, data.indRetif, data.nrRecibo ?? null, xml, userId, input.eventoAlvoId ?? null]
     )
 
     return { evento, exposicaoId: exposicao.id, xml }

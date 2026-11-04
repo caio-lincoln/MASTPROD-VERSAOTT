@@ -2,6 +2,7 @@ import { HttpError, assertCompanyAccess, errorResponse, requireUser } from "@/li
 import { createS1000Event } from "@/lib/esocial/events/S-1000"
 import { ValidationError, createS2240Event, type S2240Input } from "@/lib/esocial/server/s2240"
 import { createS2210Event, createS2220Event } from "@/lib/esocial/server/sst-events"
+import { eventoAlvo } from "@/lib/esocial/server/exclusao"
 
 export const runtime = "nodejs"
 
@@ -22,7 +23,20 @@ export async function POST(req: Request) {
     }
 
     if (body.tipo === "S-2240") {
-      const result = await createS2240Event(user.id, body as S2240Input)
+      const input = body as S2240Input
+      // Retificação: substitui um S-2240 já aceito do mesmo trabalhador, com o recibo dele
+      if (input.eventoAlvoId) {
+        const alvo = await eventoAlvo(input.eventoAlvoId)
+        if (alvo.tipo_evento !== "S-2240" || alvo.empresa_id !== input.empresaId || alvo.funcionario_id !== input.funcionarioId) {
+          throw new HttpError(400, "A retificação deve ser do mesmo trabalhador e do mesmo tipo de evento.")
+        }
+        input.indRetif = "2"
+        input.nrRecibo = alvo.recibo
+      } else {
+        input.indRetif = "1"
+        input.nrRecibo = null
+      }
+      const result = await createS2240Event(user.id, input)
       return Response.json({ success: true, eventId: result.evento.id, idEvento: result.evento.id_evento, xml: result.xml })
     }
 
