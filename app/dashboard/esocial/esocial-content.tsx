@@ -1,1437 +1,886 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Button } from "@/components/ui/button"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import {
-  Building2,
-  Send,
-  FileText,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Download,
-  Eye,
-  Trash2,
-  FileCode,
-  AlertCircle,
   Plus,
-  Settings,
-  Activity,
-  AlertTriangle,
+  Layers,
+  Send,
+  RefreshCw,
+  FileText,
+  Download,
+  MoreHorizontal,
+  Trash2,
+  Eye,
   Search,
-  CheckCircle
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  FileClock,
+  KeyRound,
+  Building2,
+  Users,
+  ChevronDown,
+  History,
 } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Pagination } from "@/components/pagination"
-import { Modal, DetailGrid, DetailItem, DetailSection, ModalNotice } from "@/components/ui/modal"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { useESocialEvents, useESocialCompanies, ESocialEvent } from "@/hooks/use-esocial"
+import { Modal, DetailGrid, DetailItem, DetailSection, ModalNotice, ConfirmModal } from "@/components/ui/modal"
+import { DashboardHeader, StatusBadge } from "./components/visual-components"
 import EventS2240Modal from "@/components/event-s2240-modal"
 import S2240BatchModal from "@/components/s2240-batch-modal"
 import EventS2220Modal from "@/components/event-s2220-modal"
 import EventS2210Modal from "@/components/event-s2210-modal"
 import { db } from "@/lib/data-client"
-import { Label } from "@/components/ui/label"
-import { transmitEvent, consultEvent, createS1000Event, regenerateEventXml } from "@/lib/esocial/transmission/gateway"
-import type { ESocialTransmissionResponse } from "@/lib/esocial/transmission/contract"
-import { listCompanyCertificates, getDefaultCompanyCertificate } from "@/lib/esocial/events/repository"
-import type { Certificate } from "@/lib/esocial/events/types"
+import { transmitEvent, consultEvent, regenerateEventXml } from "@/lib/esocial/transmission/gateway"
+import { cn } from "@/lib/utils"
 
-// Import Visual Components
-import { 
-  KpiCard, 
-  DashboardHeader, 
-  ContentContainer, 
-  StatusBadge
-} from "./components/visual-components"
+// ---------------------------------------------------------------------------
+// Tipos e regras de apresentação
+// ---------------------------------------------------------------------------
 
-// Mock modal components for demonstration purposes if actual components are not provided
-const EventS1000Modal = ({ isOpen, onClose, companies, onSuccess }: { isOpen: boolean; onClose: () => void; companies: any[]; onSuccess: () => void }) => {
-  const [selectedCompany, setSelectedCompany] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const handleCreate = async () => {
-    if (!selectedCompany) return
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await createS1000Event(selectedCompany)
-      if ((res as any).success) {
-        onSuccess()
-        onClose()
-      } else if ((res as any).errors) {
-        setError((res as any).errors.join("\n"))
-      }
-    } catch (e: any) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (!isOpen) return null
-
-  return (
-      <div className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4 animate-in fade-in duration-200">
-        <div className="bg-card border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 shadow-pop">
-          <h3 className="text-xl font-bold text-foreground mb-4">Gerar S-1000</h3>
-          <p className="text-sm text-muted-foreground mb-4">Selecione a empresa para gerar o evento inicial S-1000.</p>
-          
-          {error && (
-            <Alert className="mb-4 bg-destructive/8 border-destructive/25">
-              <AlertCircle className="h-4 w-4 text-destructive" />
-              <AlertTitle className="text-destructive">Erro de Validação</AlertTitle>
-              <AlertDescription className="text-destructive text-sm whitespace-pre-line mt-1">{error}</AlertDescription>
-            </Alert>
-          )}
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-muted-foreground">Selecione a Empresa</Label>
-              <Select value={selectedCompany} onValueChange={setSelectedCompany}>
-                <SelectTrigger className="w-full bg-card border-border text-foreground">
-                  <SelectValue placeholder="Selecione..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {companies.map((c: any) => (
-                    <SelectItem key={c.id} value={c.id}>{c.razao_social} ({c.cnpj})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex justify-end gap-2 mt-6">
-              <Button variant="outline" onClick={onClose} disabled={loading} className="border-border text-muted-foreground hover:bg-muted bg-card">
-                Cancelar
-              </Button>
-              <Button onClick={handleCreate} disabled={!selectedCompany || loading} className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                {loading ? "Gerando..." : "Gerar XML"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-  )
+interface EventoRow {
+  id: string
+  tipo_evento: string
+  status: string
+  origem: string | null
+  created_at: string
+  updated_at: string | null
+  protocolo: string | null
+  recibo: string | null
+  mensagem_erro: string | null
+  empresa_id: string
+  funcionario_id: string | null
+  xml_envio: string | null
+  funcionario: { nome: string; cpf: string } | null
 }
 
-const ITEMS_PER_PAGE = 10
-const COMPANIES_PER_PAGE = 5
+interface Empresa {
+  id: string
+  razao_social: string
+  cnpj: string
+}
+
+type Grupo = "prontos" | "aguardando" | "processados" | "erros" | "historico"
+
+const GRUPOS: { id: Grupo; titulo: string; descricao: string; icon: typeof Send; tom: string }[] = [
+  { id: "prontos", titulo: "Prontos para enviar", descricao: "Gerados e validados", icon: FileClock, tom: "text-warning bg-warning/10" },
+  { id: "aguardando", titulo: "Aguardando retorno", descricao: "Enviados, em processamento", icon: Clock, tom: "text-info bg-info/10" },
+  { id: "processados", titulo: "Processados", descricao: "Aceitos pelo eSocial", icon: CheckCircle2, tom: "text-success bg-success/10" },
+  { id: "erros", titulo: "Com erro", descricao: "Recusados ou com falha", icon: AlertCircle, tom: "text-destructive bg-destructive/10" },
+]
+
+function grupoDe(e: EventoRow): Grupo {
+  if (e.origem === "esocial") return "historico"
+  if (["pendente", "rascunho", "validado"].includes(e.status)) return "prontos"
+  if (["enviado", "processando"].includes(e.status)) return "aguardando"
+  if (["erro", "rejeitado"].includes(e.status)) return "erros"
+  return "processados"
+}
+
+const ROTULO_STATUS: Record<string, { texto: string; tipo: "success" | "warning" | "error" | "info" | "default" }> = {
+  pendente: { texto: "Pronto para enviar", tipo: "warning" },
+  rascunho: { texto: "Rascunho", tipo: "default" },
+  validado: { texto: "Pronto para enviar", tipo: "warning" },
+  processando: { texto: "Aguardando retorno", tipo: "info" },
+  enviado: { texto: "Aguardando retorno", tipo: "info" },
+  processado: { texto: "Processado", tipo: "success" },
+  erro: { texto: "Com erro", tipo: "error" },
+  rejeitado: { texto: "Recusado", tipo: "error" },
+}
+
+const statusDe = (e: EventoRow) =>
+  e.origem === "esocial" ? { texto: "Histórico", tipo: "default" as const } : ROTULO_STATUS[e.status] ?? { texto: e.status, tipo: "default" as const }
+
+const tag = (xml: string | null, nome: string) => (xml ? xml.match(new RegExp(`<${nome}>([^<]+)</${nome}>`))?.[1] ?? null : null)
+const dataBR = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : null)
+
+/** Resumo legível de cada evento a partir do XML. */
+function resumo(e: EventoRow): string {
+  const x = e.xml_envio
+  if (e.tipo_evento === "S-2240") {
+    const ini = dataBR(tag(x, "dtIniCondicao"))
+    const agentes = [...(x ?? "").matchAll(/<codAgNoc>([^<]+)</g)].map((m) => m[1])
+    const semAgente = agentes.length === 1 && agentes[0] === "09.01.001"
+    return `Condição desde ${ini ?? "—"} · ${semAgente ? "sem agente nocivo" : `${agentes.length} agente(s)`}`
+  }
+  if (e.tipo_evento === "S-2220") return `ASO de ${dataBR(tag(x, "dtAso")) ?? "—"}`
+  if (e.tipo_evento === "S-2210") return `Acidente em ${dataBR(tag(x, "dtAcid")) ?? "—"}`
+  return e.tipo_evento
+}
+
+const NOMES_EVENTO: Record<string, string> = {
+  "S-2240": "Condições ambientais",
+  "S-2220": "Saúde do trabalhador (ASO)",
+  "S-2210": "Acidente de trabalho (CAT)",
+}
+
+const POR_PAGINA = 25
+
+// ---------------------------------------------------------------------------
+// Página
+// ---------------------------------------------------------------------------
 
 export default function ESocialContent({ environment }: { environment: "production" | "homologation" }) {
-  const [activeTab, setActiveTab] = useState("overview")
-  const [searchS2240, setSearchS2240] = useState("")
-  const [searchS2220, setSearchS2220] = useState("")
-  const [searchS2210, setSearchS2210] = useState("")
-  const [currentPageS2240, setCurrentPageS2240] = useState(1)
-  const [currentPageS2220, setCurrentPageS2220] = useState(1)
-  const [currentPageS2210, setCurrentPageS2210] = useState(1)
+  const [empresas, setEmpresas] = useState<Empresa[]>([])
+  const [empresaId, setEmpresaId] = useState<string>("")
+  const [eventos, setEventos] = useState<EventoRow[]>([])
+  const [ativos, setAtivos] = useState<Record<string, number>>({})
+  const [certValidade, setCertValidade] = useState<Record<string, string | null>>({})
+  const [carregando, setCarregando] = useState(true)
 
-  const [detailsModal, setDetailsModal] = useState<any>(null)
-  const [showLinkCompanyModal, setShowLinkCompanyModal] = useState(false)
-  const [companySearch, setCompanySearch] = useState("")
-  const [companyPage, setCompanyPage] = useState(1)
+  const [grupo, setGrupo] = useState<Grupo>("prontos")
+  const [tipo, setTipo] = useState<string>("todos")
+  const [busca, setBusca] = useState("")
+  const [pagina, setPagina] = useState(1)
+  const [selecionados, setSelecionados] = useState<string[]>([])
 
-  const [showCreateS2240Modal, setShowCreateS2240Modal] = useState(false)
-  const [showS2240BatchModal, setShowS2240BatchModal] = useState(false)
-  const [showCreateS2220Modal, setShowCreateS2220Modal] = useState(false)
-  const [showCreateS2210Modal, setShowCreateS2210Modal] = useState(false)
-  const [mandatoryTab, setMandatoryTab] = useState("s1000")
-  
-  // Mandatory Events Search/Pagination States
-  const [searchS1000, setSearchS1000] = useState("")
-  const [searchS1005, setSearchS1005] = useState("")
-  const [searchS1020, setSearchS1020] = useState("")
-  const [currentPageS1000, setCurrentPageS1000] = useState(1)
-  const [showCreateS1000Modal, setShowCreateS1000Modal] = useState(false)
-  const [currentPageS1005, setCurrentPageS1005] = useState(1)
-  const [currentPageS1020, setCurrentPageS1020] = useState(1)
+  const [novo, setNovo] = useState<"S-2240" | "S-2220" | "S-2210" | "lote" | null>(null)
+  const [detalhe, setDetalhe] = useState<EventoRow | null>(null)
+  const [excluir, setExcluir] = useState<EventoRow | null>(null)
+  const [envio, setEnvio] = useState<EventoRow[] | null>(null)
+  const [progresso, setProgresso] = useState<{ feitos: number; total: number; ok: number; falhas: number } | null>(null)
+  const [ocupado, setOcupado] = useState<string | null>(null)
 
-  const [showSendModal, setShowSendModal] = useState(false)
-  const [sendModalEvent, setSendModalEvent] = useState<any | null>(null)
-  const [sendModalCertificates, setSendModalCertificates] = useState<Certificate[]>([])
-  const [sendModalDefaultCertificate, setSendModalDefaultCertificate] = useState<Certificate | null>(null)
-  const [selectedCertificateId, setSelectedCertificateId] = useState<string>("")
-  const [useDefaultCertificate, setUseDefaultCertificate] = useState(false)
-  const [sendLoading, setSendLoading] = useState(false)
-  const [sendError, setSendError] = useState<string | null>(null)
-
-  // Hooks para dados reais
-  const { events, loading: loadingEvents, refresh: refreshEvents } = useESocialEvents()
-  const { companies: allCompanies, loading: loadingCompanies, refresh: refreshCompanies } = useESocialCompanies()
-
-  const mapEvent = (e: ESocialEvent) => ({
-    id: e.id,
-    eventType: e.tipo_evento,
-    companyId: (e as any).empresa_id,
-    certificateId: (e as any).certificate_id,
-    employee: e.funcionario?.nome || (e.tipo_evento.startsWith('S-1') ? 'Cadastro Patronal' : `Evento ${e.tipo_evento} - ${e.id.substring(0,8)}...`),
-    date: new Date(e.created_at).toLocaleDateString("pt-BR"),
-    status: e.status.charAt(0).toUpperCase() + e.status.slice(1),
-    company: e.empresa?.razao_social || "Desconhecida",
-    protocol: e.protocolo,
-    xml: e.xml_envio,
-    xmlReturn: e.xml_retorno,
-    receipt: e.recibo,
-    errorMessage: e.mensagem_erro,
-    // Placeholders pois essas infos estariam no XML
-    risk: "Ver detalhes",
-    exam: "Ver detalhes",
-    type: "Ver detalhes"
-  })
-
-  const s2240Events = useMemo(() => events.filter(e => e.tipo_evento === 'S-2240').map(mapEvent), [events])
-  const s2220Events = useMemo(() => events.filter(e => e.tipo_evento === 'S-2220').map(mapEvent), [events])
-  const s2210Events = useMemo(() => events.filter(e => e.tipo_evento === 'S-2210').map(mapEvent), [events])
-  const s1000Events = useMemo(() => events.filter(e => e.tipo_evento === 'S-1000').map(mapEvent), [events])
-  const s1005Events = useMemo(() => events.filter(e => e.tipo_evento === 'S-1005').map(mapEvent), [events])
-  const s1020Events = useMemo(() => events.filter(e => e.tipo_evento === 'S-1020').map(mapEvent), [events])
-
-  // Filtragem e Paginação S-2240
-  const filteredS2240 = useMemo(() => {
-    return s2240Events.filter(
-      (e) =>
-        e.employee.toLowerCase().includes(searchS2240.toLowerCase())
-    )
-  }, [searchS2240, s2240Events])
-
-  const totalPagesS2240 = Math.ceil(filteredS2240.length / ITEMS_PER_PAGE)
-  const paginatedS2240 = useMemo(() => {
-    const startIndex = (currentPageS2240 - 1) * ITEMS_PER_PAGE
-    return filteredS2240.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [filteredS2240, currentPageS2240])
-
-  // Filtragem e Paginação S-2220
-  const filteredS2220 = useMemo(() => {
-    return s2220Events.filter(
-      (e) =>
-        e.employee.toLowerCase().includes(searchS2220.toLowerCase())
-    )
-  }, [searchS2220, s2220Events])
-
-  const totalPagesS2220 = Math.ceil(filteredS2220.length / ITEMS_PER_PAGE)
-  const paginatedS2220 = useMemo(() => {
-    const startIndex = (currentPageS2220 - 1) * ITEMS_PER_PAGE
-    return filteredS2220.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [filteredS2220, currentPageS2220])
-
-  // Filtragem e Paginação S-2210
-  const filteredS2210 = useMemo(() => {
-    return s2210Events.filter(
-      (e) =>
-        e.employee.toLowerCase().includes(searchS2210.toLowerCase())
-    )
-  }, [searchS2210, s2210Events])
-
-  const totalPagesS2210 = Math.ceil(filteredS2210.length / ITEMS_PER_PAGE)
-  const paginatedS2210 = useMemo(() => {
-    const startIndex = (currentPageS2210 - 1) * ITEMS_PER_PAGE
-    return filteredS2210.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [filteredS2210, currentPageS2210])
-
-  // Filtragem e Paginação S-1000
-  const filteredS1000 = useMemo(() => {
-    return s1000Events.filter(
-      (e) =>
-        e.company.toLowerCase().includes(searchS1000.toLowerCase()) || 
-        e.status.toLowerCase().includes(searchS1000.toLowerCase())
-    )
-  }, [searchS1000, s1000Events])
-
-  const totalPagesS1000 = Math.ceil(filteredS1000.length / ITEMS_PER_PAGE)
-  const paginatedS1000 = useMemo(() => {
-    const startIndex = (currentPageS1000 - 1) * ITEMS_PER_PAGE
-    return filteredS1000.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [filteredS1000, currentPageS1000])
-
-  // Filtragem e Paginação S-1005
-  const filteredS1005 = useMemo(() => {
-    return s1005Events.filter(
-      (e) =>
-        e.company.toLowerCase().includes(searchS1005.toLowerCase())
-    )
-  }, [searchS1005, s1005Events])
-
-  const totalPagesS1005 = Math.ceil(filteredS1005.length / ITEMS_PER_PAGE)
-  const paginatedS1005 = useMemo(() => {
-    const startIndex = (currentPageS1005 - 1) * ITEMS_PER_PAGE
-    return filteredS1005.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [filteredS1005, currentPageS1005])
-
-  // Filtragem e Paginação S-1020
-  const filteredS1020 = useMemo(() => {
-    return s1020Events.filter(
-      (e) =>
-        e.company.toLowerCase().includes(searchS1020.toLowerCase())
-    )
-  }, [searchS1020, s1020Events])
-
-  const totalPagesS1020 = Math.ceil(filteredS1020.length / ITEMS_PER_PAGE)
-  const paginatedS1020 = useMemo(() => {
-    const startIndex = (currentPageS1020 - 1) * ITEMS_PER_PAGE
-    return filteredS1020.slice(startIndex, startIndex + ITEMS_PER_PAGE)
-  }, [filteredS1020, currentPageS1020])
-
-  // Empresas Vinculadas
-  const linkedCompanies = useMemo(() => {
-    return allCompanies.filter(c => c.origem === 'esocial' || c.esocial_status !== 'NAO_REGISTRADO')
-  }, [allCompanies])
-
-  const filteredLinkedCompanies = useMemo(() => {
-    return linkedCompanies.filter(
-      (c) => c.razao_social.toLowerCase().includes(companySearch.toLowerCase()) || c.cnpj.includes(companySearch),
-    )
-  }, [linkedCompanies, companySearch])
-
-  const totalCompanyPages = Math.ceil(filteredLinkedCompanies.length / COMPANIES_PER_PAGE)
-  const paginatedLinkedCompanies = useMemo(() => {
-    const startIndex = (companyPage - 1) * COMPANIES_PER_PAGE
-    return filteredLinkedCompanies.slice(startIndex, startIndex + COMPANIES_PER_PAGE)
-  }, [filteredLinkedCompanies, companyPage])
-
-  // Empresas Disponíveis para Vínculo
-  const availableCompanies = useMemo(() => {
-    return allCompanies.filter(c => c.origem !== 'esocial' && (!c.esocial_status || c.esocial_status === 'NAO_REGISTRADO'))
-  }, [allCompanies])
-
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "Enviado":
-        return <CheckCircle2 className="w-4 h-4 text-success" />
-      case "Pendente":
-        return <Clock className="w-4 h-4 text-warning" />
-      case "Erro":
-        return <XCircle className="w-4 h-4 text-destructive" />
-      default:
-        return null
+  const carregar = useCallback(async () => {
+    const [{ data: emps }, { data: evs }, { data: funcs }, { data: certs }] = await Promise.all([
+      db.from("empresas").select("id, razao_social, cnpj").order("razao_social"),
+      db
+        .from("esocial_eventos")
+        .select(
+          "id, tipo_evento, status, origem, created_at, updated_at, protocolo, recibo, mensagem_erro, empresa_id, funcionario_id, xml_envio, funcionario:funcionarios(nome, cpf)"
+        )
+        .order("created_at", { ascending: false }),
+      db.from("funcionarios").select("empresa_id, status").eq("status", "ativo"),
+      db.from("company_certificates").select("company_id, certificate:certificates(valid_to)"),
+    ])
+    const lista = (emps || []) as Empresa[]
+    setEmpresas(lista)
+    setEmpresaId((atual) => atual || lista[0]?.id || "")
+    setEventos((evs || []) as EventoRow[])
+    const cont: Record<string, number> = {}
+    for (const f of (funcs || []) as { empresa_id: string }[]) cont[f.empresa_id] = (cont[f.empresa_id] ?? 0) + 1
+    setAtivos(cont)
+    // Validade mais longa entre os certificados vigentes de cada empresa
+    const val: Record<string, string | null> = {}
+    for (const c of (certs || []) as { company_id: string; certificate: { valid_to: string | null } | null }[]) {
+      const v = c.certificate?.valid_to ?? null
+      if (v && new Date(v).getTime() > Date.now() && (!val[c.company_id] || v > (val[c.company_id] as string))) val[c.company_id] = v
     }
-  }
+    setCertValidade(val)
+    setCarregando(false)
+  }, [])
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Enviado":
-        return "bg-success/8 text-success"
-      case "Pendente":
-        return "bg-warning/8 text-warning"
-      case "Erro":
-        return "bg-destructive/8 text-destructive"
-      default:
-        return "bg-muted text-muted-foreground"
+  useEffect(() => {
+    carregar()
+  }, [carregar])
+
+  const empresa = empresas.find((e) => e.id === empresaId) ?? null
+  const daEmpresa = useMemo(() => eventos.filter((e) => !empresaId || e.empresa_id === empresaId), [eventos, empresaId])
+
+  const contagem = useMemo(() => {
+    const c: Record<Grupo, number> = { prontos: 0, aguardando: 0, processados: 0, erros: 0, historico: 0 }
+    for (const e of daEmpresa) c[grupoDe(e)]++
+    return c
+  }, [daEmpresa])
+
+  const tiposExistentes = useMemo(() => [...new Set(daEmpresa.map((e) => e.tipo_evento))].sort(), [daEmpresa])
+
+  const filtrados = useMemo(() => {
+    const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    const q = norm(busca.trim())
+    return daEmpresa.filter((e) => {
+      if (grupoDe(e) !== grupo) return false
+      if (tipo !== "todos" && e.tipo_evento !== tipo) return false
+      if (!q) return true
+      return norm(`${e.funcionario?.nome ?? ""} ${e.funcionario?.cpf ?? ""} ${tag(e.xml_envio, "matricula") ?? ""} ${e.recibo ?? ""}`).includes(q)
+    })
+  }, [daEmpresa, grupo, tipo, busca])
+
+  useEffect(() => {
+    setPagina(1)
+    setSelecionados([])
+  }, [grupo, tipo, busca, empresaId])
+
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA))
+  const visiveis = filtrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+  const podeSelecionar = grupo === "prontos" || grupo === "erros"
+  const todosMarcados = visiveis.length > 0 && visiveis.every((e) => selecionados.includes(e.id))
+
+  // -------------------------------------------------------------------------
+  // Ações
+  // -------------------------------------------------------------------------
+
+  const baixarXml = async (e: EventoRow, tipoXml: "envio" | "retorno") => {
+    let conteudo = e.xml_envio
+    if (tipoXml === "retorno") {
+      const { data } = await db.from("esocial_eventos").select("xml_retorno").eq("id", e.id).single()
+      conteudo = (data as { xml_retorno: string | null } | null)?.xml_retorno ?? null
     }
-  }
-
-  const handleDownloadXML = (event: any, kind: "envio" | "retorno" = "envio") => {
-    const xmlContent = kind === "envio" ? event.xml : event.xmlReturn
-    if (!xmlContent) {
-      alert("XML não disponível para este evento")
+    if (!conteudo) {
+      toast.error("XML não disponível para este evento.")
       return
     }
-    const blob = new Blob([xmlContent], { type: "application/xml" })
-    const url = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(new Blob([conteudo], { type: "application/xml" }))
     const a = document.createElement("a")
     a.href = url
-    a.download =
-      kind === "envio"
-        ? `evento-${event.id}-${event.date}-envio.xml`
-        : `evento-${event.id}-${event.date}-retorno.xml`
+    const nome = (e.funcionario?.nome ?? "evento").replace(/\s+/g, "-").toLowerCase()
+    a.download = `${e.tipo_evento}-${nome}-${tipoXml}.xml`
     a.click()
     URL.revokeObjectURL(url)
   }
 
-  const openSendModal = async (event: any) => {
+  const consultar = async (e: EventoRow, silencioso = false) => {
+    setOcupado(e.id)
     try {
-      setSendError(null)
-      setUseDefaultCertificate(false)
-      setSelectedCertificateId("")
-      setSendModalCertificates([])
-      setSendModalDefaultCertificate(null)
-      setSendModalEvent(event)
-      setShowSendModal(true)
-
-      if (!event.companyId) {
-        setSendError("Evento não está vinculado a uma empresa. Não é possível selecionar certificado.")
-        return
+      const r = await consultEvent({ eventId: e.id })
+      if (!silencioso) {
+        if (r.status === "processado") toast.success(`Processado. Recibo ${r.recibo}`)
+        else if (r.status === "aguardando") toast.message("Ainda em processamento no eSocial. Consulte de novo em alguns minutos.")
+        else toast.error(`Recusado: [${r.codigo}] ${r.mensagem}`)
       }
-
-      const certificates = await listCompanyCertificates(event.companyId)
-      setSendModalCertificates(certificates)
-
-      const defaultCert = await getDefaultCompanyCertificate(event.companyId)
-      setSendModalDefaultCertificate(defaultCert)
-
-      // Certificado ativo (mesma regra do servidor): o padrão vigente; vencido o padrão, outro vigente
-      const vigentes = certificates.filter((c) => !c.valid_to || new Date(c.valid_to).getTime() > Date.now())
-      const ativo = vigentes.find((c) => c.id === defaultCert?.id) ?? vigentes.sort((a, b) => String(b.valid_to ?? "").localeCompare(String(a.valid_to ?? "")))[0]
-      if (ativo) setSelectedCertificateId(ativo.id)
-    } catch (error: any) {
-      setSendError(error.message || "Erro ao carregar certificados da empresa.")
-    }
-  }
-
-  const handleSendEvent = async () => {
-    if (!sendModalEvent) {
-      return
-    }
-
-    try {
-      setSendLoading(true)
-      setSendError(null)
-
-      if (!selectedCertificateId) {
-        setSendError("A empresa não tem certificado digital ativo. Cadastre-o em Configurações.")
-        setSendLoading(false)
-        return
-      }
-
-      // O servidor usa automaticamente o certificado ativo da empresa
-      const result: ESocialTransmissionResponse = await transmitEvent({
-        eventId: sendModalEvent.id,
-        certificateId: selectedCertificateId,
-      })
-
-      await refreshEvents()
-
-      if (result.status === "enviado") {
-        alert(`Lote enviado com sucesso. Protocolo: ${result.protocolo}`)
-      } else {
-        alert(`Erro no envio: [${result.codigo}] ${result.mensagem}`)
-      }
-
-      setShowSendModal(false)
-      setSendModalEvent(null)
+      return r.status
     } catch (err: any) {
-      console.error("Erro ao marcar evento para envio:", err)
-      
-      let message = err.message || "Erro desconhecido ao enviar evento."
-      
-      // Tratamento específico para erro de conexão/fetch que pode não ter sido capturado ou formatado
-      if (message.includes("Failed to fetch") || message.includes("Network request failed")) {
-        message = "Não foi possível conectar ao servidor. Verifique se a API está rodando e acessível."
-      }
-
-      setSendError(message)
+      if (!silencioso) toast.error(err.message || "Erro ao consultar.")
+      return "erro"
     } finally {
-      setSendLoading(false)
+      setOcupado(null)
+      if (!silencioso) await carregar()
     }
   }
 
-  const handleToggleUseDefaultCertificate = () => {
-    if (!sendModalDefaultCertificate) {
-      return
+  const consultarTodos = async () => {
+    const lista = daEmpresa.filter((e) => grupoDe(e) === "aguardando")
+    if (!lista.length) return
+    setProgresso({ feitos: 0, total: lista.length, ok: 0, falhas: 0 })
+    let ok = 0
+    let falhas = 0
+    for (let i = 0; i < lista.length; i++) {
+      const st = await consultar(lista[i], true)
+      if (st === "processado") ok++
+      else if (st !== "aguardando") falhas++
+      setProgresso({ feitos: i + 1, total: lista.length, ok, falhas })
     }
-
-    const next = !useDefaultCertificate
-    setUseDefaultCertificate(next)
-
-    if (next) {
-      setSelectedCertificateId(sendModalDefaultCertificate.id)
-    }
+    await carregar()
+    setProgresso(null)
+    toast.message(`Consulta concluída: ${ok} processado(s), ${falhas} com erro, ${lista.length - ok - falhas} ainda aguardando.`)
   }
 
-  const handleChangeSelectedCertificate = (value: string) => {
-    setSelectedCertificateId(value)
-    if (sendModalDefaultCertificate && value !== sendModalDefaultCertificate.id) {
-      setUseDefaultCertificate(false)
-    }
-  }
-
-  const handleCloseSendModal = () => {
-    if (sendLoading) return
-    setShowSendModal(false)
-    setSendModalEvent(null)
-    setSendModalCertificates([])
-    setSendModalDefaultCertificate(null)
-    setSelectedCertificateId("")
-    setUseDefaultCertificate(false)
-    setSendError(null)
-  }
-
-  const handleSendEventClick = (event: any) => {
-    openSendModal(event)
-  }
-
-  const handleResendEventClick = (event: any) => {
-    openSendModal(event)
-  }
-
-  const handleGenerateXML = async (event: any) => {
+  const regenerar = async (e: EventoRow) => {
+    setOcupado(e.id)
     try {
-      if (['S-1000', 'S-2240', 'S-2220', 'S-2210'].includes(event.eventType)) {
-        await regenerateEventXml(event.id)
-        await refreshEvents()
-        alert(`XML do evento ${event.eventType} gerado e salvo com sucesso.`)
-        return
-      }
-
-      alert('Geração automática de XML ainda não está implementada para este tipo de evento.')
+      await regenerateEventXml(e.id)
+      toast.success("XML gerado novamente e validado.")
+      await carregar()
     } catch (err: any) {
-      console.error('Erro ao gerar XML do evento:', err)
-      alert(err.message || 'Erro ao gerar XML do evento.')
+      toast.error(err.errors?.join("\n") || err.message || "Erro ao gerar o XML.")
+    } finally {
+      setOcupado(null)
     }
   }
 
-  const handleDeleteEvent = async (event: any) => {
-    if (!confirm(`Deseja realmente excluir o evento de ${event.employee}?`)) {
-      return
-    }
+  const confirmarExclusao = async () => {
+    if (!excluir) return
+    const { error } = await db.from("esocial_eventos").delete().eq("id", excluir.id)
+    if (error) toast.error(error.message)
+    else toast.success("Evento excluído.")
+    setExcluir(null)
+    await carregar()
+  }
 
-    try {
-      const { error } = await db
-        .from('esocial_eventos')
-        .delete()
-        .eq('id', event.id)
-
-      if (error) {
-        throw error
+  /** Envia os eventos um a um (cada um vira um lote no eSocial). */
+  const enviar = async (lista: EventoRow[]) => {
+    setProgresso({ feitos: 0, total: lista.length, ok: 0, falhas: 0 })
+    let ok = 0
+    let falhas = 0
+    const erros: string[] = []
+    for (let i = 0; i < lista.length; i++) {
+      try {
+        const r = await transmitEvent({ eventId: lista[i].id })
+        if (r.status === "enviado") ok++
+        else {
+          falhas++
+          erros.push(`${lista[i].funcionario?.nome ?? lista[i].id}: ${r.mensagem}`)
+        }
+      } catch (err: any) {
+        falhas++
+        erros.push(`${lista[i].funcionario?.nome ?? lista[i].id}: ${err.message}`)
+        // Sem certificado ou sem conexão: não adianta continuar
+        if (/certificado|conectar|fetch/i.test(err.message || "")) break
       }
-
-      await refreshEvents()
-    } catch (err) {
-      console.error('Erro ao excluir evento eSocial:', err)
-      alert('Erro ao excluir evento.')
+      setProgresso({ feitos: i + 1, total: lista.length, ok, falhas })
     }
+    setProgresso(null)
+    setEnvio(null)
+    setSelecionados([])
+    await carregar()
+    if (ok) toast.success(`${ok} evento(s) enviado(s). Consulte o retorno em alguns minutos.`)
+    if (falhas) toast.error(`${falhas} com erro. ${erros.slice(0, 3).join(" · ")}`)
+    if (ok) setGrupo("aguardando")
   }
 
-  const handleLinkCompany = async (companyId: string) => {
-    try {
-      const { error } = await db
-        .from('empresas')
-        .update({ origem: 'esocial', esocial_status: 'REGISTRADO' })
-        .eq('id', companyId)
+  // -------------------------------------------------------------------------
 
-      if (error) throw error
-      refreshCompanies()
-      setShowLinkCompanyModal(false)
-    } catch (error) {
-      console.error('Erro ao vincular empresa:', error)
-      alert('Erro ao vincular empresa')
-    }
+  const certAte = empresaId ? certValidade[empresaId] : null
+  const producao = environment === "production"
+  const acoesProps = {
+    onDetalhe: setDetalhe,
+    onEnviar: (x: EventoRow) => setEnvio([x]),
+    onConsultar: (x: EventoRow) => consultar(x),
+    onRegenerar: regenerar,
+    onBaixar: baixarXml,
+    onExcluir: setExcluir,
   }
-
-  const handleUnlinkCompany = async (companyId: string) => {
-    if (!confirm('Deseja realmente desvincular esta empresa?')) return
-    try {
-      const { error } = await db
-        .from('empresas')
-        .update({ esocial_status: 'NAO_REGISTRADO' })
-        .eq('id', companyId)
-
-      if (error) throw error
-      refreshCompanies()
-    } catch (error) {
-      console.error('Erro ao desvincular empresa:', error)
-      alert('Erro ao desvincular empresa')
-    }
-  }
-
-  const handleCompanySearch = (value: string) => {
-    setCompanySearch(value)
-    setCompanyPage(1)
-  }
-
-  const handleConsultProcessing = async (event: any) => {
-    if (!event.id) {
-      return
-    }
-
-    try {
-      const response = await consultEvent({ eventId: event.id })
-
-      await refreshEvents()
-
-      if (response.status === "processado") {
-        alert(`Evento processado com sucesso.\nCódigo: ${response.codigo}\nRecibo: ${response.recibo}`)
-      } else if (response.status === "aguardando") {
-        alert(`Lote ainda em processamento no eSocial. Consulte novamente em alguns minutos.\n${response.mensagem}`)
-      } else {
-        alert(`Erro na consulta: [${response.codigo}] ${response.mensagem}`)
-      }
-    } catch (err: any) {
-      console.error("Erro na consulta de processamento do evento eSocial:", err)
-      alert(err.message || "Erro ao consultar processamento do evento.")
-    }
-  }
-
-  const renderEventCard = (event: any, type: string) => {
-    const hasError = event.status === "Erro"
-    const isPending = event.status === "Pendente"
-    const canConsult = event.protocol && (event.status === "Enviado" || event.status === "Processando")
-
-    return (
-      <div key={event.id} className="bg-card border border-border rounded-lg p-5 group hover:border-primary/30 transition-all duration-300 shadow-sm">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
-            <h4 className="font-bold text-foreground mb-1.5 text-lg group-hover:text-primary transition-colors">{event.employee}</h4>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>{event.company}</span>
-            </div>
-          </div>
-          <StatusBadge status={event.status} />
-        </div>
-
-        <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4 bg-muted p-2 rounded-lg border border-border">
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-primary" />
-            <span>{event.date}</span>
-          </div>
-          <div className="w-px h-3 bg-border" />
-          <span>
-            {type === "s2240" && `Risco: ${event.risk}`}
-            {type === "s2220" && `Exame: ${event.exam}`}
-            {type === "s2210" && `Tipo: ${event.type}`}
-            {type === "s1000" && `Cadastro de Empregador`}
-            {type === "s1005" && `Estabelecimentos`}
-            {type === "s1020" && `Lotações`}
-          </span>
-        </div>
-
-        {event.protocol && (
-          <div className="text-xs text-muted-foreground mb-4 font-mono bg-muted p-1.5 rounded border border-border inline-block">
-            Protocolo: {event.protocol}
-          </div>
-        )}
-
-        {hasError && (
-          <Alert className="mb-4 bg-destructive/8 border-destructive/25">
-            <AlertCircle className="h-4 w-4 text-destructive" />
-            <AlertTitle className="text-destructive text-xs font-bold">Erro no envio</AlertTitle>
-            <AlertDescription className="text-destructive text-xs mt-1">{event.errorMessage}</AlertDescription>
-          </Alert>
-        )}
-
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground hover:text-foreground hover:bg-muted h-8"
-            onClick={() => setDetailsModal(event)}
-          >
-            <Eye className="w-3.5 h-3.5 mr-1.5" />
-            Detalhes
-          </Button>
-
-          {isPending && (
-            <>
-              <Button
-                size="sm"
-                className="bg-warning/8 text-warning hover:bg-warning/12 border border-warning/30 h-8"
-                onClick={() => handleGenerateXML(event)}
-              >
-                <FileCode className="w-3.5 h-3.5 mr-1.5" />
-                Gerar XML
-              </Button>
-              <Button
-                size="sm"
-                className="bg-brand-soft text-brand-strong hover:bg-brand/15 border border-brand/20 h-8"
-                onClick={() => handleSendEventClick(event)}
-              >
-                <Send className="w-3.5 h-3.5 mr-1.5" />
-                Enviar
-              </Button>
-            </>
-          )}
-
-          {canConsult && (
-            <Button
-              size="sm"
-              className="bg-warning/8 text-warning hover:bg-warning/12 border border-warning/30 h-8"
-              onClick={() => handleConsultProcessing(event)}
-            >
-              <Clock className="w-3.5 h-3.5 mr-1.5" />
-              Consultar
-            </Button>
-          )}
-
-          {event.xml && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-muted-foreground hover:text-foreground hover:bg-muted h-8"
-              onClick={() => handleDownloadXML(event)}
-            >
-              <Download className="w-3.5 h-3.5 mr-1.5" />
-              XML
-            </Button>
-          )}
-
-          {hasError && (
-            <Button
-              size="sm"
-              className="bg-warning/8 text-warning hover:bg-warning/12 border border-warning/30 h-8"
-              onClick={() => handleResendEventClick(event)}
-            >
-              <Send className="w-3.5 h-3.5 mr-1.5" />
-              Reenviar
-            </Button>
-          )}
-
-          <div className="ml-auto">
-             <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:text-destructive hover:bg-destructive/8 h-8 px-2"
-              onClick={() => handleDeleteEvent(event)}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // Calculate stats for KPIs
-  // `events` traz o status como está no banco (minúsculo); só os cards usam a versão capitalizada
-  const totalSent = events.filter(e => e.status === 'enviado' || e.status === 'processado').length
-  const totalErrors = events.filter(e => e.status === 'erro' || e.status === 'rejeitado').length
-  const totalPending = events.filter(e => e.status === 'pendente').length
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 pb-12">
-      <DashboardHeader 
-        title="Eventos SST" 
-        subtitle="Gestão de Eventos e Transmissão Governamental"
-      >
-        <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="hidden md:flex h-8 bg-card border-border text-muted-foreground hover:bg-muted hover:text-foreground">
-                <Calendar className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
-                Últimos 30 dias
+    <div className="space-y-6">
+      <DashboardHeader title="Eventos SST" subtitle="Gere, envie e acompanhe os eventos de segurança e saúde do trabalho no eSocial.">
+        <Button variant="outline" onClick={() => setNovo("lote")}>
+          <Layers className="w-4 h-4" /> S-2240 em lote
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button>
+              <Plus className="w-4 h-4" /> Novo evento <ChevronDown className="w-4 h-4 opacity-70" />
             </Button>
-            {environment === "production" ? (
-              <span className="text-xs px-3 py-1 rounded-full bg-destructive/8 text-destructive border border-destructive/25 flex items-center h-8 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-destructive mr-2 animate-pulse"></span>
-                  Ambiente de PRODUÇÃO
-              </span>
-            ) : (
-              <span className="text-xs px-3 py-1 rounded-full bg-brand-soft text-primary border border-brand/20 flex items-center h-8">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary mr-2 animate-pulse"></span>
-                  Produção Restrita (testes)
-              </span>
-            )}
-        </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-72">
+            {(["S-2240", "S-2220", "S-2210"] as const).map((t) => (
+              <DropdownMenuItem key={t} onClick={() => setNovo(t)} className="flex flex-col items-start gap-0 py-2">
+                <span className="font-medium">{t}</span>
+                <span className="text-xs text-muted-foreground">{NOMES_EVENTO[t]}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </DashboardHeader>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <KpiCard 
-          title="Eventos Enviados" 
-          value={totalSent} 
-          icon={CheckCircle} 
-          trend="+12% essa semana" 
-          trendUp={true}
-          description="Total de eventos transmitidos com sucesso"
-        />
-        <KpiCard 
-          title="Erros de Transmissão" 
-          value={totalErrors} 
-          icon={AlertTriangle} 
-          trend="-5% essa semana" 
-          trendUp={true}
-          className="bg-destructive/8 border-destructive/25"
-          description="Eventos retornados com erro pelo governo"
-        />
-        <KpiCard 
-          title="Aguardando Envio" 
-          value={totalPending} 
-          icon={Clock} 
-          trend="Ação necessária" 
-          trendUp={false}
-          description="Eventos gerados aguardando assinatura"
-        />
+      {/* Empresa e condições de envio */}
+      <section className="bg-card border border-border rounded-xl shadow-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-4">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="w-10 h-10 rounded-lg bg-brand-soft text-brand-strong flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          {empresas.length > 1 ? (
+            <Select value={empresaId} onValueChange={setEmpresaId}>
+              <SelectTrigger className="w-full max-w-md">
+                <SelectValue placeholder="Escolha a empresa" />
+              </SelectTrigger>
+              <SelectContent>
+                {empresas.map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
+                    {e.razao_social}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground line-clamp-2">{empresa?.razao_social ?? (carregando ? "Carregando…" : "Nenhuma empresa")}</p>
+              {empresa && <p className="text-xs text-muted-foreground tabular-nums">CNPJ {empresa.cnpj}</p>}
+            </div>
+          )}
+        </div>
+        <div className={cn("grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-6 text-sm shrink-0 transition-opacity", carregando && "opacity-0")}>
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-muted-foreground" />
+            <span className="text-muted-foreground">Funcionários ativos</span>
+            <span className="font-medium text-foreground tabular-nums">{(ativos[empresaId] ?? 0).toLocaleString("pt-BR")}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-muted-foreground" />
+            {certAte ? (
+              <span className="text-success font-medium">Certificado até {dataBR(certAte)}</span>
+            ) : (
+              <Link href="/dashboard/settings" className="text-destructive font-medium hover:underline">
+                Sem certificado ativo
+              </Link>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={cn("w-2 h-2 rounded-full", producao ? "bg-destructive" : "bg-info")} />
+            <span className={cn("font-medium", producao ? "text-destructive" : "text-info")}>{producao ? "Produção (oficial)" : "Produção restrita (testes)"}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Situação dos eventos: também são os filtros */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {GRUPOS.map((g) => {
+          const Icon = g.icon
+          const ativo = grupo === g.id
+          return (
+            <button
+              key={g.id}
+              onClick={() => setGrupo(g.id)}
+              className={cn(
+                "text-left bg-card border rounded-xl p-4 shadow-card transition-colors",
+                ativo ? "border-primary ring-1 ring-primary" : "border-border hover:border-input"
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-medium text-muted-foreground">{g.titulo}</span>
+                <span className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", g.tom)}>
+                  <Icon className="w-4 h-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">{contagem[g.id].toLocaleString("pt-BR")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block">{g.descricao}</p>
+            </button>
+          )
+        })}
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="border-b border-border mb-6">
-            <TabsList className="bg-transparent p-0 h-auto gap-6 justify-start w-full overflow-x-auto">
-            <TabsTrigger 
-                value="overview" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
-            >
-                Visão Geral
-            </TabsTrigger>
-            <TabsTrigger 
-                value="s2240" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
-            >
-                S-2240 (Riscos)
-            </TabsTrigger>
-            <TabsTrigger 
-                value="s2220" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
-            >
-                S-2220 (ASO)
-            </TabsTrigger>
-            <TabsTrigger 
-                value="s2210" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
-            >
-                S-2210 (CAT)
-            </TabsTrigger>
-            <TabsTrigger 
-                value="mandatory" 
-                className="bg-transparent border-b-2 border-transparent data-[state=active]:border-brand data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none px-0 py-3 text-muted-foreground data-[state=active]:text-foreground data-[state=active]:font-semibold transition-all hover:text-foreground"
-            >
-                Obrigatórios
-            </TabsTrigger>
-            </TabsList>
+      {/* Lista */}
+      <section className="bg-card border border-border rounded-xl shadow-card overflow-hidden">
+        <div className="p-4 border-b border-border flex flex-col lg:flex-row gap-3 lg:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Buscar por trabalhador, CPF, matrícula ou recibo" value={busca} onChange={(e) => setBusca(e.target.value)} className="pl-9" />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Select value={tipo} onValueChange={setTipo}>
+              <SelectTrigger className="w-full sm:w-[230px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os eventos</SelectItem>
+                {tiposExistentes.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {t} · {NOMES_EVENTO[t] ?? ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant={grupo === "historico" ? "default" : "outline"} onClick={() => setGrupo(grupo === "historico" ? "prontos" : "historico")}>
+              <History className="w-4 h-4" /> Histórico importado ({contagem.historico})
+            </Button>
+          </div>
         </div>
 
-        <TabsContent value="overview" className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
-          <ContentContainer
-            title="Empresas Vinculadas"
-            action={
-                <Button
-                  size="sm"
-                  onClick={() => setShowLinkCompanyModal(true)}
-                  className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Vincular Empresa
-                </Button>
-            }
-          >
-              <div className="relative mt-2 mb-6">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar empresas vinculadas..."
-                  value={companySearch}
-                  onChange={(e) => handleCompanySearch(e.target.value)}
-                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                />
-              </div>
-              
-              <div className="space-y-3">
-                {paginatedLinkedCompanies.length > 0 ? (
-                  paginatedLinkedCompanies.map((company) => (
-                    <div
-                      key={company.id}
-                      className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-muted transition-all duration-300 group"
-                    >
-                      <div className="p-3 rounded-lg bg-brand-soft border border-brand/20 group-hover:scale-105 transition-transform">
-                        <Building2 className="w-6 h-6 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-bold text-foreground text-lg">{company.razao_social}</h4>
-                        <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                          <span className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono border border-border">{company.cnpj}</span>
-                          <span>•</span>
-                          <span>{company.total_funcionarios || 0} funcionários</span>
-                          <span>•</span>
-                          <span>{company.cidade || 'N/A'}/{company.estado || 'UF'}</span>
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 opacity-80 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-muted-foreground hover:text-foreground hover:bg-accent"
-                        >
-                          <Settings className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleUnlinkCompany(company.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/8"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                    <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    {companySearch ? "Nenhuma empresa encontrada" : "Nenhuma empresa vinculada"}
-                  </div>
-                )}
-              </div>
-
-              {filteredLinkedCompanies.length > 0 && (
-                <div className="mt-6">
-                    <Pagination
-                    currentPage={companyPage}
-                    totalPages={totalCompanyPages}
-                    onPageChange={setCompanyPage}
-                    itemsPerPage={COMPANIES_PER_PAGE}
-                    totalItems={filteredLinkedCompanies.length}
-                    />
-                </div>
-              )}
-          </ContentContainer>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-             {/* Small Stat Cards for Event Types */}
-             {[
-                { title: "S-2240 - Riscos", events: s2240Events, icon: AlertTriangle, color: "text-primary" },
-                { title: "S-2220 - ASO", events: s2220Events, icon: Activity, color: "text-info" },
-                { title: "S-2210 - CAT", events: s2210Events, icon: AlertCircle, color: "text-destructive" }
-             ].map((item, idx) => (
-                <div key={idx} className="bg-card border border-border rounded-lg p-5 hover:border-primary/30 hover:shadow-sm transition-all duration-300">
-                    <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm font-medium text-muted-foreground">{item.title}</h4>
-                        <item.icon className={`w-4 h-4 ${item.color}`} />
-                    </div>
-                <div className="text-2xl font-bold text-foreground mb-3">{item.events.length}</div>
-                <div className="flex gap-3 text-xs">
-                    <span className="flex items-center gap-1 text-success bg-card px-2 py-0.5 rounded-full border border-border">
-                        <CheckCircle2 className="w-3 h-3 text-success" />
-                        <span className="text-muted-foreground">{item.events.filter((e) => e.status === "Enviado").length}</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-destructive bg-card px-2 py-0.5 rounded-full border border-border">
-                        <XCircle className="w-3 h-3 text-destructive" />
-                        <span className="text-muted-foreground">{item.events.filter((e) => e.status === "Erro").length}</span>
-                    </span>
-                </div>
-                </div>
-             ))}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="s2240" className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
-          <ContentContainer
-            title="S-2240 - Condições Ambientais"
-            action={
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setShowS2240BatchModal(true)} className="bg-card">
-                    Gerar em lote
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => setShowCreateS2240Modal(true)}
-                    className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Novo Evento
-                  </Button>
-                </div>
-            }
-          >
-              <div className="relative mt-2 mb-6">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por funcionário ou risco..."
-                  value={searchS2240}
-                  onChange={(e) => {
-                    setSearchS2240(e.target.value)
-                    setCurrentPageS2240(1)
-                  }}
-                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                />
-              </div>
-              <div className="space-y-4">{paginatedS2240.map((event) => renderEventCard(event, "s2240"))}</div>
-              {filteredS2240.length > 0 && (
-                <div className="mt-6">
-                    <Pagination
-                    currentPage={currentPageS2240}
-                    totalPages={totalPagesS2240}
-                    onPageChange={setCurrentPageS2240}
-                    itemsPerPage={ITEMS_PER_PAGE}
-                    totalItems={filteredS2240.length}
-                    />
-                </div>
-              )}
-              {filteredS2240.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                    <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    Nenhum evento encontrado
-                  </div>
-                )}
-          </ContentContainer>
-        </TabsContent>
-
-        <TabsContent value="s2220" className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
-          <ContentContainer
-            title="S-2220 - Monitoramento da Saúde"
-            action={
-                <Button
-                  size="sm"
-                  onClick={() => setShowCreateS2220Modal(true)}
-                  className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Novo Evento
-                </Button>
-            }
-          >
-              <div className="relative mt-2 mb-6">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por funcionário ou exame..."
-                  value={searchS2220}
-                  onChange={(e) => {
-                    setSearchS2220(e.target.value)
-                    setCurrentPageS2220(1)
-                  }}
-                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                />
-              </div>
-              <div className="space-y-4">{paginatedS2220.map((event) => renderEventCard(event, "s2220"))}</div>
-              {filteredS2220.length > 0 && (
-                <div className="mt-6">
-                    <Pagination
-                    currentPage={currentPageS2220}
-                    totalPages={totalPagesS2220}
-                    onPageChange={setCurrentPageS2220}
-                    itemsPerPage={ITEMS_PER_PAGE}
-                    totalItems={filteredS2220.length}
-                    />
-                </div>
-              )}
-               {filteredS2220.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                    <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    Nenhum evento encontrado
-                  </div>
-                )}
-          </ContentContainer>
-        </TabsContent>
-
-        <TabsContent value="s2210" className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
-          <ContentContainer
-            title="S-2210 - Comunicação de Acidente de Trabalho"
-            action={
-                <Button
-                  size="sm"
-                  onClick={() => setShowCreateS2210Modal(true)}
-                  className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Novo Evento
-                </Button>
-            }
-          >
-              <div className="relative mt-2 mb-6">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por funcionário..."
-                  value={searchS2210}
-                  onChange={(e) => {
-                    setSearchS2210(e.target.value)
-                    setCurrentPageS2210(1)
-                  }}
-                  className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                />
-              </div>
-              <div className="space-y-4">{paginatedS2210.map((event) => renderEventCard(event, "s2210"))}</div>
-              {filteredS2210.length > 0 && (
-                <div className="mt-6">
-                    <Pagination
-                    currentPage={currentPageS2210}
-                    totalPages={totalPagesS2210}
-                    onPageChange={setCurrentPageS2210}
-                    itemsPerPage={ITEMS_PER_PAGE}
-                    totalItems={filteredS2210.length}
-                    />
-                </div>
-              )}
-               {filteredS2210.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                    <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                    Nenhum evento encontrado
-                  </div>
-                )}
-          </ContentContainer>
-        </TabsContent>
-
-        <TabsContent value="mandatory" className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
-          <div className="p-1 rounded-xl inline-flex mb-6 bg-muted border border-border">
-             {['s1000', 's1005', 's1020'].map((tab) => (
-                 <button
-                    key={tab}
-                    onClick={() => setMandatoryTab(tab)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                        mandatoryTab === tab 
-                        ? 'bg-primary text-white shadow-sm' 
-                        : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                    }`}
-                 >
-                    {tab.toUpperCase()}
-                 </button>
-             ))}
-          </div>
-
-          {mandatoryTab === 's1000' && (
-            <ContentContainer
-                title="S-1000 - Informações do Empregador"
-                action={
-                    <Button
-                      size="sm"
-                      onClick={() => setShowCreateS1000Modal(true)}
-                      className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Novo Evento
-                    </Button>
-                }
-            >
-                 <div className="relative mt-2 mb-6">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Buscar por empresa..."
-                      value={searchS1000}
-                      onChange={(e) => {
-                        setSearchS1000(e.target.value)
-                        setCurrentPageS1000(1)
-                      }}
-                      className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                    />
-                  </div>
-                  <div className="space-y-4">{paginatedS1000.map((event) => renderEventCard(event, "s1000"))}</div>
-                  {filteredS1000.length > 0 && (
-                    <div className="mt-6">
-                        <Pagination
-                        currentPage={currentPageS1000}
-                        totalPages={totalPagesS1000}
-                        onPageChange={setCurrentPageS1000}
-                        itemsPerPage={ITEMS_PER_PAGE}
-                        totalItems={filteredS1000.length}
-                        />
-                    </div>
-                  )}
-                  {filteredS1000.length === 0 && (
-                    <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                        <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                        Nenhum evento S-1000 encontrado
-                    </div>
-                  )}
-            </ContentContainer>
-          )}
-
-          {mandatoryTab === 's1005' && (
-             <ContentContainer
-                title="S-1005 - Tabela de Estabelecimentos"
-                action={
-                    <Button
-                      size="sm"
-                      onClick={() => alert("Funcionalidade de criar S-1005 em desenvolvimento")}
-                      className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Novo Evento
-                    </Button>
-                }
-            >
-                 <div className="relative mt-2 mb-6">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Buscar por empresa..."
-                      value={searchS1005}
-                      onChange={(e) => {
-                        setSearchS1005(e.target.value)
-                        setCurrentPageS1005(1)
-                      }}
-                      className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                    />
-                  </div>
-                  <div className="space-y-4">{paginatedS1005.map((event) => renderEventCard(event, "s1005"))}</div>
-                  {filteredS1005.length > 0 && (
-                    <div className="mt-6">
-                        <Pagination
-                        currentPage={currentPageS1005}
-                        totalPages={totalPagesS1005}
-                        onPageChange={setCurrentPageS1005}
-                        itemsPerPage={ITEMS_PER_PAGE}
-                        totalItems={filteredS1005.length}
-                        />
-                    </div>
-                  )}
-                  {filteredS1005.length === 0 && (
-                    <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                        <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                        Nenhum evento S-1005 encontrado
-                    </div>
-                  )}
-            </ContentContainer>
-          )}
-
-          {mandatoryTab === 's1020' && (
-             <ContentContainer
-                title="S-1020 - Tabela de Lotações Tributárias"
-                action={
-                    <Button
-                      size="sm"
-                      onClick={() => alert("Funcionalidade de criar S-1020 em desenvolvimento")}
-                      className="bg-primary hover:bg-primary/90 text-white shadow-sm"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Novo Evento
-                    </Button>
-                }
-            >
-                 <div className="relative mt-2 mb-6">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Buscar por empresa..."
-                      value={searchS1020}
-                      onChange={(e) => {
-                        setSearchS1020(e.target.value)
-                        setCurrentPageS1020(1)
-                      }}
-                      className="pl-10 bg-card border-border text-foreground focus:ring-primary focus:border-primary transition-all"
-                    />
-                  </div>
-                  <div className="space-y-4">{paginatedS1020.map((event) => renderEventCard(event, "s1020"))}</div>
-                  {filteredS1020.length > 0 && (
-                    <div className="mt-6">
-                        <Pagination
-                        currentPage={currentPageS1020}
-                        totalPages={totalPagesS1020}
-                        onPageChange={setCurrentPageS1020}
-                        itemsPerPage={ITEMS_PER_PAGE}
-                        totalItems={filteredS1020.length}
-                        />
-                    </div>
-                  )}
-                  {filteredS1020.length === 0 && (
-                    <div className="text-center py-12 text-muted-foreground bg-muted rounded-xl border border-dashed border-border">
-                        <Building2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                        Nenhum evento S-1020 encontrado
-                    </div>
-                  )}
-            </ContentContainer>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      {showSendModal && sendModalEvent && (
-        <div className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-card border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 shadow-pop">
-            <h3 className="text-lg font-semibold tracking-tight text-foreground">Enviar evento ao eSocial</h3>
-            <p className="text-sm text-muted-foreground mt-1 mb-5">
-              Confira os dados abaixo. O envio é feito no ambiente de produção e tem valor oficial.
+        {/* Ações em massa */}
+        {(selecionados.length > 0 || (grupo === "aguardando" && contagem.aguardando > 0)) && (
+          <div className="px-4 py-3 border-b border-border bg-muted/50 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+            <p className="text-sm text-foreground">
+              {selecionados.length > 0 ? `${selecionados.length} selecionado(s)` : `${contagem.aguardando} evento(s) aguardando retorno do eSocial`}
             </p>
-
-            {sendError && (
-              <Alert className="mb-4 bg-destructive/8 border-destructive/25">
-                <AlertCircle className="h-4 w-4 text-destructive" />
-                <AlertTitle className="text-destructive">Não foi possível enviar</AlertTitle>
-                <AlertDescription className="text-destructive text-sm whitespace-pre-line mt-1">{sendError}</AlertDescription>
-              </Alert>
-            )}
-
-            <dl className="rounded-lg border border-border divide-y divide-border text-sm">
-              <div className="px-4 py-3">
-                <dt className="text-xs text-muted-foreground">Empresa</dt>
-                <dd className="font-medium text-foreground mt-0.5">{sendModalEvent.company}</dd>
-              </div>
-              <div className="px-4 py-3">
-                <dt className="text-xs text-muted-foreground">Evento</dt>
-                <dd className="font-medium text-foreground mt-0.5">{sendModalEvent.eventType}</dd>
-              </div>
-              <div className="px-4 py-3">
-                <dt className="text-xs text-muted-foreground">Certificado digital</dt>
-                {(() => {
-                  const cert = sendModalCertificates.find((c) => c.id === selectedCertificateId)
-                  return cert ? (
-                    <dd className="mt-0.5 flex items-center justify-between gap-3">
-                      <span className="font-medium text-foreground truncate">{cert.name}</span>
-                      <span className="text-xs text-success whitespace-nowrap">
-                        Ativo{cert.valid_to ? ` até ${new Date(cert.valid_to).toLocaleDateString("pt-BR")}` : ""}
-                      </span>
-                    </dd>
-                  ) : (
-                    <dd className="mt-0.5 text-warning">
-                      Nenhum certificado ativo. Cadastre em{" "}
-                      <a href="/dashboard/settings" className="underline font-medium">Configurações</a>.
-                    </dd>
-                  )
-                })()}
-              </div>
-            </dl>
-
-            <div className="flex justify-end gap-2 mt-6">
-              <Button variant="outline" onClick={handleCloseSendModal} disabled={sendLoading}>
-                Cancelar
-              </Button>
-              <Button onClick={handleSendEvent} disabled={sendLoading || !selectedCertificateId}>
-                {sendLoading ? "Enviando…" : "Confirmar envio"}
-              </Button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {selecionados.length > 0 && (
+                <Button size="sm" onClick={() => setEnvio(eventos.filter((e) => selecionados.includes(e.id)))}>
+                  <Send className="w-4 h-4" /> Enviar selecionados
+                </Button>
+              )}
+              {grupo === "aguardando" && (
+                <Button size="sm" variant="outline" onClick={consultarTodos} disabled={!!progresso}>
+                  <RefreshCw className="w-4 h-4" /> Consultar retorno de todos
+                </Button>
+              )}
+              {selecionados.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => setSelecionados([])}>
+                  Limpar seleção
+                </Button>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {showCreateS2240Modal && (
-        <EventS2240Modal
-          isOpen={showCreateS2240Modal}
-          onClose={() => setShowCreateS2240Modal(false)}
-          onCreated={() => refreshEvents()}
-        />
-      )}
+        {progresso && !envio && (
+          <div className="px-4 py-3 border-b border-border">
+            <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
+              <span>
+                Processando {progresso.feitos} de {progresso.total}…
+              </span>
+              <span>
+                {progresso.ok} ok · {progresso.falhas} com erro
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-primary transition-all" style={{ width: `${(progresso.feitos / progresso.total) * 100}%` }} />
+            </div>
+          </div>
+        )}
 
-      {showS2240BatchModal && (
+        {carregando ? (
+          <p className="px-6 py-16 text-center text-sm text-muted-foreground">Carregando eventos…</p>
+        ) : !filtrados.length ? (
+          <div className="px-6 py-16 text-center">
+            <p className="text-sm font-medium text-foreground">Nenhum evento aqui</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {grupo === "prontos" ? "Gere um evento novo ou use o S-2240 em lote." : "Ajuste a busca ou escolha outra situação acima."}
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Tabela (desktop) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-[0.04em] text-muted-foreground bg-muted/60">
+                    {podeSelecionar && (
+                      <th className="pl-4 pr-1 py-3 w-8">
+                        <Checkbox
+                          checked={todosMarcados}
+                          onCheckedChange={(v) =>
+                            setSelecionados(
+                              v ? [...new Set([...selecionados, ...visiveis.map((e) => e.id)])] : selecionados.filter((id) => !visiveis.some((e) => e.id === id))
+                            )
+                          }
+                          aria-label="Selecionar todos da página"
+                        />
+                      </th>
+                    )}
+                    <th className="px-4 py-3 font-medium">Trabalhador</th>
+                    <th className="px-3 py-3 font-medium">Evento</th>
+                    <th className="px-3 py-3 font-medium">Situação</th>
+                    <th className="px-3 py-3 font-medium">Recibo / atualização</th>
+                    <th className="px-4 py-3 font-medium text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {visiveis.map((e) => {
+                    const st = statusDe(e)
+                    return (
+                      <tr key={e.id} className={cn("hover:bg-muted/40", selecionados.includes(e.id) && "bg-muted/50")}>
+                        {podeSelecionar && (
+                          <td className="pl-4 pr-1 py-3">
+                            <Checkbox
+                              checked={selecionados.includes(e.id)}
+                              onCheckedChange={(v) => setSelecionados(v ? [...selecionados, e.id] : selecionados.filter((x) => x !== e.id))}
+                              aria-label="Selecionar evento"
+                            />
+                          </td>
+                        )}
+                        <td className="px-4 py-3">
+                          <button onClick={() => setDetalhe(e)} className="font-medium text-foreground hover:text-brand-strong text-left">
+                            {e.funcionario?.nome ?? "—"}
+                          </button>
+                          <p className="text-xs text-muted-foreground tabular-nums">Matrícula {tag(e.xml_envio, "matricula") ?? "—"}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="text-foreground">{e.tipo_evento}</p>
+                          <p className="text-xs text-muted-foreground">{resumo(e)}</p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <StatusBadge status={st.texto} type={st.tipo} />
+                          {e.mensagem_erro && grupoDe(e) === "erros" && (
+                            <p className="text-xs text-destructive mt-1 max-w-[260px] truncate" title={e.mensagem_erro}>
+                              {e.mensagem_erro}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-xs text-muted-foreground tabular-nums">
+                          {e.recibo ? <span className="text-foreground">{e.recibo}</span> : e.protocolo ? `Protocolo …${e.protocolo.slice(-10)}` : "—"}
+                          <p>{new Date(e.updated_at ?? e.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Acoes e={e} ocupado={ocupado === e.id} {...acoesProps} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Cartões (celular) */}
+            <ul className="md:hidden divide-y divide-border">
+              {visiveis.map((e) => {
+                const st = statusDe(e)
+                return (
+                  <li key={e.id} className="p-4 flex gap-3">
+                    {podeSelecionar && (
+                      <Checkbox
+                        className="mt-1"
+                        checked={selecionados.includes(e.id)}
+                        onCheckedChange={(v) => setSelecionados(v ? [...selecionados, e.id] : selecionados.filter((x) => x !== e.id))}
+                        aria-label="Selecionar evento"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <button onClick={() => setDetalhe(e)} className="font-medium text-foreground text-left">
+                        {e.funcionario?.nome ?? "—"}
+                      </button>
+                      <p className="text-xs text-muted-foreground">
+                        {e.tipo_evento} · {resumo(e)}
+                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <StatusBadge status={st.texto} type={st.tipo} />
+                        <Acoes e={e} ocupado={ocupado === e.id} {...acoesProps} />
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+
+        {filtrados.length > POR_PAGINA && (
+          <div className="px-4 py-3 border-t border-border">
+            <Pagination currentPage={pagina} totalPages={totalPaginas} onPageChange={setPagina} itemsPerPage={POR_PAGINA} totalItems={filtrados.length} />
+          </div>
+        )}
+      </section>
+
+      {/* Formulários */}
+      {novo === "S-2240" && <EventS2240Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
+      {novo === "S-2220" && <EventS2220Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
+      {novo === "S-2210" && <EventS2210Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
+      {novo === "lote" && (
         <S2240BatchModal
-          isOpen={showS2240BatchModal}
-          onClose={() => setShowS2240BatchModal(false)}
-          onCreated={() => refreshEvents()}
-        />
-      )}
-
-      {showCreateS2220Modal && (
-        <EventS2220Modal
-          isOpen={showCreateS2220Modal}
-          onClose={() => setShowCreateS2220Modal(false)}
-          onCreated={() => refreshEvents()}
-        />
-      )}
-
-      {showCreateS2210Modal && (
-        <EventS2210Modal
-          isOpen={showCreateS2210Modal}
-          onClose={() => setShowCreateS2210Modal(false)}
-          onCreated={() => refreshEvents()}
-        />
-      )}
-
-      {showCreateS1000Modal && (
-        <EventS1000Modal 
-          isOpen={showCreateS1000Modal} 
-          onClose={() => setShowCreateS1000Modal(false)} 
-          companies={allCompanies}
-          onSuccess={() => {
-            refreshEvents()
+          isOpen
+          onClose={() => setNovo(null)}
+          onCreated={() => {
+            carregar()
+            setGrupo("prontos")
           }}
         />
       )}
 
-      {showLinkCompanyModal && (
-        <div
-          className="fixed inset-0 bg-[#0f1317]/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4 animate-in fade-in duration-200"
-          onClick={() => setShowLinkCompanyModal(false)}
-        >
-          <div
-            className="bg-card border border-border rounded-t-2xl sm:rounded-xl w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[80vh] overflow-hidden flex flex-col shadow-pop"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-6 border-b border-border">
-              <h3 className="text-xl font-bold text-foreground mb-2">Vincular Empresa ao e-Social</h3>
-              <p className="text-sm text-muted-foreground">Selecione uma empresa para vincular aos eventos e-Social</p>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="space-y-3">
-                {availableCompanies.length > 0 ? (
-                  availableCompanies.map((company) => (
-                    <div
-                      key={company.id}
-                      className="flex items-center gap-3 p-4 rounded-lg bg-card border border-border hover:border-primary transition-all cursor-pointer group"
-                      onClick={() => handleLinkCompany(company.id)}
-                    >
-                      <div className="p-2 rounded-lg bg-brand-soft text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                        <Building2 className="w-5 h-5" />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-foreground">{company.razao_social}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          CNPJ: {company.cnpj} • {company.total_funcionarios || 0} funcionários • {company.cidade || 'N/A'}/{company.estado || 'UF'}
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Vincular
-                      </Button>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">Todas as empresas já estão vinculadas</div>
-                )}
-              </div>
-            </div>
-
-            <div className="p-6 border-t border-border">
-              <Button
-                onClick={() => setShowLinkCompanyModal(false)}
-                variant="outline"
-                className="w-full border-border text-muted-foreground hover:bg-accent hover:text-foreground bg-transparent"
-              >
-                Fechar
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Confirmação de envio */}
       <Modal
-        open={!!detailsModal}
-        onOpenChange={(o) => !o && setDetailsModal(null)}
-        size="lg"
-        icon={FileText}
+        open={!!envio}
+        onOpenChange={(o) => !o && !progresso && setEnvio(null)}
+        size="sm"
+        icon={Send}
         tone="brand"
-        title={detailsModal ? `${detailsModal.eventType ?? "Evento"} · ${detailsModal.employee ?? ""}` : "Evento"}
-        description={detailsModal?.company}
-        aside={detailsModal ? <StatusBadge status={detailsModal.status} /> : null}
+        title={envio && envio.length > 1 ? `Enviar ${envio.length} eventos` : "Enviar evento"}
+        description={empresa?.razao_social}
         footer={
-          detailsModal && (
-            <>
-              <Button variant="outline" onClick={() => setDetailsModal(null)}>
-                Fechar
-              </Button>
-              {detailsModal.xmlReturn && (
-                <Button variant="outline" onClick={() => handleDownloadXML(detailsModal, "retorno")}>
-                  <Download className="w-4 h-4" /> XML de retorno
-                </Button>
-              )}
-              {detailsModal.xml && (
-                <Button onClick={() => handleDownloadXML(detailsModal)}>
-                  <Download className="w-4 h-4" /> XML de envio
-                </Button>
-              )}
-            </>
-          )
+          <>
+            <Button variant="outline" onClick={() => setEnvio(null)} disabled={!!progresso}>
+              Voltar
+            </Button>
+            <Button onClick={() => envio && enviar(envio)} disabled={!!progresso || !certAte}>
+              {progresso ? `Enviando ${progresso.feitos}/${progresso.total}…` : "Confirmar envio"}
+            </Button>
+          </>
         }
       >
-        {detailsModal && (
-          <div className="space-y-6">
-            {detailsModal.receipt && (
-              <ModalNotice tone="success" title="Processado pelo eSocial">
-                Recibo <span className="font-mono break-all">{detailsModal.receipt}</span>
-              </ModalNotice>
-            )}
-            {detailsModal.errorMessage && (
-              <ModalNotice tone="danger" title="O eSocial não aceitou o evento">
-                <span className="whitespace-pre-line break-words">{detailsModal.errorMessage}</span>
-              </ModalNotice>
-            )}
-
-            <DetailSection title="Evento">
-              <DetailGrid>
-                <DetailItem label="Trabalhador" value={detailsModal.employee} />
-                <DetailItem label="Data" value={detailsModal.date} mono />
-                <DetailItem label="Empresa" value={detailsModal.company} full />
-                {detailsModal.risk && <DetailItem label="Risco" value={detailsModal.risk} full />}
-                {detailsModal.exam && <DetailItem label="Exame" value={detailsModal.exam} full />}
-                {detailsModal.type && <DetailItem label="Tipo" value={detailsModal.type} full />}
-                {detailsModal.protocol && <DetailItem label="Protocolo de envio" value={<span className="font-mono break-all">{detailsModal.protocol}</span>} full />}
-              </DetailGrid>
-            </DetailSection>
-
-            {detailsModal.xml && (
-              <DetailSection title="XML de envio">
-                <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
-                  <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xml}</code>
-                </pre>
-              </DetailSection>
-            )}
-            {detailsModal.xmlReturn && (
-              <DetailSection title="XML de retorno">
-                <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
-                  <code className="break-all whitespace-pre-wrap font-mono">{detailsModal.xmlReturn}</code>
-                </pre>
-              </DetailSection>
-            )}
-          </div>
-        )}
+        <div className="space-y-4">
+          {producao && (
+            <ModalNotice tone="warning" title="Ambiente de produção">
+              O envio tem valor oficial no eSocial.
+            </ModalNotice>
+          )}
+          <DetailGrid>
+            <DetailItem
+              label="Eventos"
+              value={envio ? (envio.length === 1 ? `${envio[0].tipo_evento} · ${envio[0].funcionario?.nome ?? ""}` : `${envio.length} eventos`) : null}
+              full
+            />
+            <DetailItem
+              label="Certificado digital"
+              value={certAte ? <span className="text-success">Ativo até {dataBR(certAte)}</span> : <span className="text-destructive">Nenhum certificado ativo</span>}
+              full
+            />
+          </DetailGrid>
+          {progresso && (
+            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-primary transition-all" style={{ width: `${(progresso.feitos / progresso.total) * 100}%` }} />
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Cada evento é enviado em um lote próprio. Depois de alguns minutos, consulte o retorno em “Aguardando retorno”.
+          </p>
+        </div>
       </Modal>
+
+      <ConfirmModal
+        open={!!excluir}
+        onOpenChange={(o) => !o && setExcluir(null)}
+        icon={Trash2}
+        title="Excluir evento"
+        description="O evento ainda não foi aceito pelo eSocial e será apagado do sistema."
+        alvo={excluir ? `${excluir.tipo_evento} · ${excluir.funcionario?.nome ?? ""}` : ""}
+        confirmLabel="Excluir"
+        onConfirm={confirmarExclusao}
+      />
+
+      <DetalheEvento evento={detalhe} onClose={() => setDetalhe(null)} onBaixar={baixarXml} empresa={empresa?.razao_social ?? ""} />
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Ações de cada evento: a principal depende da situação; as demais ficam no menu
+// ---------------------------------------------------------------------------
+
+function Acoes({
+  e,
+  ocupado,
+  onDetalhe,
+  onEnviar,
+  onConsultar,
+  onRegenerar,
+  onBaixar,
+  onExcluir,
+}: {
+  e: EventoRow
+  ocupado: boolean
+  onDetalhe: (e: EventoRow) => void
+  onEnviar: (e: EventoRow) => void
+  onConsultar: (e: EventoRow) => void
+  onRegenerar: (e: EventoRow) => void
+  onBaixar: (e: EventoRow, t: "envio" | "retorno") => void
+  onExcluir: (e: EventoRow) => void
+}) {
+  const g = grupoDe(e)
+  return (
+    <div className="flex items-center justify-end gap-1">
+      {g === "prontos" && (
+        <Button size="sm" onClick={() => onEnviar(e)} disabled={ocupado}>
+          <Send className="w-3.5 h-3.5" /> Enviar
+        </Button>
+      )}
+      {g === "erros" && (
+        <Button size="sm" variant="outline" onClick={() => onEnviar(e)} disabled={ocupado}>
+          <Send className="w-3.5 h-3.5" /> Reenviar
+        </Button>
+      )}
+      {g === "aguardando" && (
+        <Button size="sm" variant="outline" onClick={() => onConsultar(e)} disabled={ocupado}>
+          <RefreshCw className={cn("w-3.5 h-3.5", ocupado && "animate-spin")} /> Consultar
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label="Mais ações">
+            <MoreHorizontal className="w-4 h-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuItem onClick={() => onDetalhe(e)}>
+            <Eye className="w-4 h-4" /> Ver detalhes
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onBaixar(e, "envio")} disabled={!e.xml_envio}>
+            <Download className="w-4 h-4" /> Baixar XML de envio
+          </DropdownMenuItem>
+          {(e.protocolo || e.recibo) && (
+            <DropdownMenuItem onClick={() => onBaixar(e, "retorno")}>
+              <Download className="w-4 h-4" /> Baixar XML de retorno
+            </DropdownMenuItem>
+          )}
+          {(g === "prontos" || g === "erros") && (
+            <>
+              <DropdownMenuItem onClick={() => onRegenerar(e)}>
+                <FileText className="w-4 h-4" /> Gerar XML de novo
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => onExcluir(e)} className="text-destructive focus:text-destructive">
+                <Trash2 className="w-4 h-4" /> Excluir
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Detalhes do evento
+// ---------------------------------------------------------------------------
+
+function DetalheEvento({
+  evento,
+  empresa,
+  onClose,
+  onBaixar,
+}: {
+  evento: EventoRow | null
+  empresa: string
+  onClose: () => void
+  onBaixar: (e: EventoRow, t: "envio" | "retorno") => void
+}) {
+  const [retorno, setRetorno] = useState<string | null>(null)
+  useEffect(() => {
+    setRetorno(null)
+    if (!evento || !(evento.protocolo || evento.recibo)) return
+    db.from("esocial_eventos")
+      .select("xml_retorno")
+      .eq("id", evento.id)
+      .single()
+      .then(({ data }) => setRetorno((data as { xml_retorno: string | null } | null)?.xml_retorno ?? null))
+  }, [evento])
+
+  if (!evento) return null
+  const st = statusDe(evento)
+  return (
+    <Modal
+      open={!!evento}
+      onOpenChange={(o) => !o && onClose()}
+      size="lg"
+      icon={FileText}
+      tone="brand"
+      title={`${evento.tipo_evento} · ${evento.funcionario?.nome ?? ""}`}
+      description={empresa}
+      aside={<StatusBadge status={st.texto} type={st.tipo} />}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Fechar
+          </Button>
+          {retorno && (
+            <Button variant="outline" onClick={() => onBaixar(evento, "retorno")}>
+              <Download className="w-4 h-4" /> XML de retorno
+            </Button>
+          )}
+          {evento.xml_envio && (
+            <Button onClick={() => onBaixar(evento, "envio")}>
+              <Download className="w-4 h-4" /> XML de envio
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-6">
+        {evento.recibo && (
+          <ModalNotice tone="success" title={evento.origem === "esocial" ? "Evento já registrado no eSocial (importado)" : "Processado pelo eSocial"}>
+            Recibo <span className="font-mono break-all">{evento.recibo}</span>
+          </ModalNotice>
+        )}
+        {evento.mensagem_erro && (
+          <ModalNotice tone="danger" title="O eSocial não aceitou o evento">
+            <span className="whitespace-pre-line break-words">{evento.mensagem_erro}</span>
+          </ModalNotice>
+        )}
+        <DetailSection title="Evento">
+          <DetailGrid>
+            <DetailItem label="Trabalhador" value={evento.funcionario?.nome} />
+            <DetailItem label="Matrícula" value={tag(evento.xml_envio, "matricula")} mono />
+            <DetailItem label="Tipo" value={`${evento.tipo_evento} · ${NOMES_EVENTO[evento.tipo_evento] ?? ""}`} />
+            <DetailItem label="Resumo" value={resumo(evento)} />
+            <DetailItem label="Gerado em" value={new Date(evento.created_at).toLocaleString("pt-BR")} mono />
+            <DetailItem label="Protocolo de envio" value={evento.protocolo ? <span className="font-mono break-all">{evento.protocolo}</span> : null} />
+          </DetailGrid>
+        </DetailSection>
+        {evento.xml_envio && (
+          <DetailSection title="XML de envio">
+            <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
+              <code className="break-all whitespace-pre-wrap font-mono">{evento.xml_envio}</code>
+            </pre>
+          </DetailSection>
+        )}
+        {retorno && (
+          <DetailSection title="XML de retorno">
+            <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
+              <code className="break-all whitespace-pre-wrap font-mono">{retorno}</code>
+            </pre>
+          </DetailSection>
+        )}
+      </div>
+    </Modal>
   )
 }
