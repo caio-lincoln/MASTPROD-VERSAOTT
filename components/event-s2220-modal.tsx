@@ -8,7 +8,8 @@ import { Activity, Plus, Trash2 } from "lucide-react"
 import { db } from "@/lib/data-client"
 import { createSstEvent } from "@/lib/esocial/transmission/gateway"
 import { TIPOS_EXAME } from "@/lib/esocial/events/S-2220"
-import { Choice, ErrorList, Field, Section, TabelaInput, TextInput, TrabalhadorSection, UFS, useTrabalhador } from "./esocial-form-parts"
+import { Choice, ErrorList, Field, RascunhosSalvos, RodapeFormulario, Section, TabelaInput, TextInput, TrabalhadorSection, UFS, useRascunhos, useTrabalhador } from "./esocial-form-parts"
+import { toast } from "sonner"
 
 interface Props {
   isOpen: boolean
@@ -53,16 +54,30 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
       .then(({ data }) => {
         const d = data?.[0]?.dados
         if (!d) return
-        setMedico({ nmMed: d.medico?.nmMed ?? "", nrCRM: d.medico?.nrCRM ?? "", ufCRM: d.medico?.ufCRM ?? "" })
+        // Só sugere quando ainda não foi preenchido (não sobrescreve rascunho)
+        setMedico((m) => (m.nmMed ? m : { nmMed: d.medico?.nmMed ?? "", nrCRM: d.medico?.nrCRM ?? "", ufCRM: d.medico?.ufCRM ?? "" }))
         if (d.respMonit) {
-          setTemResp(true)
-          setResp({ nmResp: d.respMonit.nmResp ?? "", cpfResp: d.respMonit.cpfResp ?? "", nrCRM: d.respMonit.nrCRM ?? "", ufCRM: d.respMonit.ufCRM ?? "" })
+          setResp((r) => {
+            if (r.nmResp) return r
+            setTemResp(true)
+            return { nmResp: d.respMonit.nmResp ?? "", cpfResp: d.respMonit.cpfResp ?? "", nrCRM: d.respMonit.nrCRM ?? "", ufCRM: d.respMonit.ufCRM ?? "" }
+          })
         }
       })
   }, [t.empresaId])
 
   const updateExame = (i: number, patch: Partial<ExameForm>) =>
     setExames((list) => list.map((x, idx) => (idx === i ? { ...x, ...patch } : x)))
+
+  const rascunhos = useRascunhos(
+    "S-2220",
+    isOpen,
+    { trabalhador: t.estado, tpExame, dtAso, resAso, exames, medico, temResp, resp },
+    {
+      vazio: !t.funcionarioId && !tpExame && !dtAso,
+      resumo: t.funcionario ? `${t.funcionario.nome}${t.matricula ? ` · matrícula ${t.matricula}` : ""}` : "",
+    }
+  )
 
   const reset = () => {
     t.reset()
@@ -73,8 +88,32 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
     setErrors([])
   }
 
+  const continuarRascunho = (r: Parameters<typeof rascunhos.abrir>[0]) => {
+    const d = rascunhos.abrir(r)
+    setTpExame(d.tpExame)
+    setDtAso(d.dtAso)
+    setResAso(d.resAso)
+    setExames(d.exames?.length ? d.exames : [novoExame()])
+    setMedico(d.medico)
+    setTemResp(d.temResp)
+    setResp(d.resp)
+    setErrors([])
+    t.restaurar(d.trabalhador)
+  }
+
   const handleClose = () => {
     if (saving) return
+    if (rascunhos.salvarAgora()) toast.message("Rascunho guardado. Você pode continuar depois.")
+    reset()
+    onClose()
+  }
+
+  const salvarRascunho = () => {
+    if (!rascunhos.salvarAgora()) {
+      toast.error("Escolha o trabalhador ou preencha algum campo antes de salvar o rascunho.")
+      return
+    }
+    toast.success("Rascunho salvo. Ele aparece no topo deste formulário quando você voltar.")
     reset()
     onClose()
   }
@@ -82,7 +121,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!t.empresaId || !t.funcionarioId) {
-      setErrors(["Selecione a empresa e o funcionário."])
+      setErrors(["Escolha o trabalhador."])
       return
     }
     const dados = {
@@ -105,6 +144,8 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
       setSaving(true)
       setErrors([])
       await createSstEvent("S-2220", { empresaId: t.empresaId, funcionarioId: t.funcionarioId, matricula: t.matricula || null, dados })
+      rascunhos.concluir()
+      toast.success("Evento S-2220 gerado. Ele está na lista de eventos, pronto para enviar.")
       reset()
       onCreated?.()
       onClose()
@@ -118,50 +159,51 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="bg-background border-border text-foreground w-[calc(100vw-2rem)] max-w-4xl sm:max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="bg-background w-[calc(100vw-2rem)] max-w-4xl sm:max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Activity className="w-5 h-5 text-primary" />
-            Evento S-2220: Monitoramento da Saúde do Trabalhador (ASO)
+            S-2220 · Monitoramento da saúde do trabalhador (ASO)
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Leiaute S-1.3. O XML é gerado e validado ao salvar; o envio é feito depois, na lista de eventos.
+            Dados do Atestado de Saúde Ocupacional e dos exames realizados. O evento é validado ao gerar e enviado depois, pela lista de eventos.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6 py-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <RascunhosSalvos rascunhos={rascunhos.outros} onContinuar={continuarRascunho} onDescartar={rascunhos.descartar} />
           <div id="s2220-erros">
             <ErrorList errors={errors} />
           </div>
 
           <TrabalhadorSection t={t} />
 
-          <Section title="Atestado de saúde ocupacional">
+          <Section title="Atestado de saúde ocupacional (ASO)" description="Tipo do exame, data em que o ASO foi emitido e a conclusão do médico.">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Field label="Tipo de exame *">
+              <Field label="Motivo do exame *">
                 <Choice value={tpExame} onChange={setTpExame} options={TIPOS_EXAME.map(([v, l]) => [v, `${v} - ${l}`] as const)} />
               </Field>
-              <Field label="Data do ASO *">
+              <Field label="Data de emissão do ASO *">
                 <TextInput type="date" value={dtAso} onChange={(e) => setDtAso(e.target.value)} required />
               </Field>
-              <Field label="Resultado *">
+              <Field label="Conclusão *">
                 <Choice value={resAso} onChange={setResAso} options={[["1", "Apto"], ["2", "Inapto"]]} />
               </Field>
             </div>
           </Section>
 
-          <Section title="Exames e procedimentos (Tabela 27)">
+          <Section title="Exames realizados" description="Inclua o exame clínico e todos os complementares (Tabela 27 do eSocial). A data de cada exame pode ser anterior à do ASO.">
             {exames.map((x, i) => (
               <div key={i} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end border-b border-dashed border-border pb-3">
                 <Field label="Data *" className="md:col-span-3">
                   <TextInput type="date" value={x.dtExm} onChange={(e) => updateExame(i, { dtExm: e.target.value })} />
                 </Field>
-                <Field label="Procedimento (Tabela 27) *" className="md:col-span-5">
+                <Field label="Exame *" className="md:col-span-5">
                   <TabelaInput
                     tabela="27"
                     value={x.procRealizado}
                     onChange={(codigo) => updateExame(i, { procRealizado: codigo })}
-                    placeholder="Ex.: audiometria, hemograma, 0281..."
+                    placeholder="Digite: clínico, audiometria, hemograma…"
                   />
                 </Field>
                 <Field label="Observação" className="md:col-span-3">
@@ -177,7 +219,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
                 {x.procRealizado === AUDIOMETRIA && (
                   <>
                     <Field label="Ordem do exame *" className="md:col-span-4">
-                      <Choice value={x.ordExame} onChange={(v) => updateExame(i, { ordExame: v })} options={[["1", "Referencial"], ["2", "Sequencial"]]} />
+                      <Choice value={x.ordExame} onChange={(v) => updateExame(i, { ordExame: v })} options={[["1", "Referencial (primeira audiometria)"], ["2", "Sequencial (comparada à referencial)"]]} />
                     </Field>
                     <Field label="Resultado da audiometria *" className="md:col-span-4">
                       <Choice
@@ -191,28 +233,25 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
               </div>
             ))}
             <Button type="button" variant="outline" onClick={() => setExames([...exames, novoExame(dtAso)])}>
-              <Plus className="w-4 h-4 mr-2" /> Adicionar exame
+              <Plus className="w-4 h-4" /> Adicionar outro exame
             </Button>
-            <p className="text-xs text-muted-foreground">
-              Use os códigos da Tabela 27 do eSocial (procedimentos diagnósticos). Inclua o exame clínico e os complementares.
-            </p>
           </Section>
 
-          <Section title="Médico emitente do ASO">
+          <Section title="Médico que emitiu o ASO" description="Sugerido a partir do último ASO desta empresa.">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Field label="Nome *" className="md:col-span-2">
                 <TextInput value={medico.nmMed} onChange={(e) => setMedico({ ...medico, nmMed: e.target.value })} maxLength={70} />
               </Field>
-              <Field label="CRM">
+              <Field label="CRM *">
                 <TextInput value={medico.nrCRM} onChange={(e) => setMedico({ ...medico, nrCRM: e.target.value })} maxLength={10} />
               </Field>
-              <Field label="UF do CRM">
+              <Field label="UF do CRM *">
                 <Choice value={medico.ufCRM} onChange={(v) => setMedico({ ...medico, ufCRM: v })} options={UFS.map((u) => [u, u] as const)} />
               </Field>
             </div>
           </Section>
 
-          <Section title="Médico responsável pelo PCMSO">
+          <Section title="Médico coordenador do PCMSO" description="Opcional. Informe se a empresa tem médico responsável pelo PCMSO.">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={temResp} onChange={(e) => setTemResp(e.target.checked)} />
               Informar o médico responsável/coordenador do PCMSO
@@ -235,14 +274,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
             )}
           </Section>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={handleClose} disabled={saving} className="border-border bg-transparent">
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground hover:bg-primary/90">
-              {saving ? "Gerando..." : "Gerar Evento S-2220"}
-            </Button>
-          </div>
+          <RodapeFormulario salvoEm={rascunhos.salvoEm} saving={saving} rotuloGerar="Gerar S-2220" onFechar={handleClose} onSalvarRascunho={salvarRascunho} />
         </form>
       </DialogContent>
     </Dialog>

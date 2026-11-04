@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { AlertCircle } from "lucide-react"
 import { createSstEvent } from "@/lib/esocial/transmission/gateway"
 import { TIPOS_ACIDENTE, TIPOS_CAT, TIPOS_LOCAL } from "@/lib/esocial/events/S-2210"
-import { Choice, ErrorList, Field, SIM_NAO, Section, TabelaInput, TextInput, TrabalhadorSection, UFS, useTrabalhador } from "./esocial-form-parts"
+import { Choice, ErrorList, Field, RascunhosSalvos, RodapeFormulario, SIM_NAO, Section, TabelaInput, TextInput, TrabalhadorSection, UFS, useRascunhos, useTrabalhador } from "./esocial-form-parts"
+import { toast } from "sonner"
 
 interface Props {
   isOpen: boolean
@@ -83,7 +84,7 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
 
   // Local do acidente começa no estabelecimento da própria empresa
   useEffect(() => {
-    if (t.empresa) setLocal((l) => ({ ...l, localNrInsc: t.empresa!.cnpj.replace(/[^0-9A-Za-z]/g, "").toUpperCase() }))
+    if (t.empresa) setLocal((l) => (l.localNrInsc ? l : { ...l, localNrInsc: t.empresa!.cnpj.replace(/[^0-9A-Za-z]/g, "").toUpperCase() }))
   }, [t.empresa])
 
   const exterior = local.tpLocal === "2"
@@ -101,8 +102,42 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
     setErrors([])
   }
 
+  const rascunhos = useRascunhos(
+    "S-2210",
+    isOpen,
+    { trabalhador: t.estado, cat, local, parte, codAgntCausador, atestado },
+    {
+      vazio: !t.funcionarioId && !cat.dtAcid && !atestado.dscLesao,
+      resumo: t.funcionario
+        ? `${t.funcionario.nome}${cat.dtAcid ? ` · acidente em ${cat.dtAcid.split("-").reverse().join("/")}` : ""}`
+        : "",
+    }
+  )
+
+  const continuarRascunho = (r: Parameters<typeof rascunhos.abrir>[0]) => {
+    const d = rascunhos.abrir(r)
+    setCat(d.cat)
+    setLocal(d.local)
+    setParte(d.parte)
+    setCodAgntCausador(d.codAgntCausador)
+    setAtestado(d.atestado)
+    setErrors([])
+    t.restaurar(d.trabalhador)
+  }
+
   const handleClose = () => {
     if (saving) return
+    if (rascunhos.salvarAgora()) toast.message("Rascunho guardado. Você pode continuar depois.")
+    reset()
+    onClose()
+  }
+
+  const salvarRascunho = () => {
+    if (!rascunhos.salvarAgora()) {
+      toast.error("Escolha o trabalhador ou preencha algum campo antes de salvar o rascunho.")
+      return
+    }
+    toast.success("Rascunho salvo. Ele aparece no topo deste formulário quando você voltar.")
     reset()
     onClose()
   }
@@ -110,7 +145,7 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!t.empresaId || !t.funcionarioId) {
-      setErrors(["Selecione a empresa e o funcionário."])
+      setErrors(["Escolha o trabalhador."])
       return
     }
     const dados = {
@@ -163,6 +198,8 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
       setSaving(true)
       setErrors([])
       await createSstEvent("S-2210", { empresaId: t.empresaId, funcionarioId: t.funcionarioId, matricula: t.matricula || null, dados })
+      rascunhos.concluir()
+      toast.success("Evento S-2210 gerado. Ele está na lista de eventos, pronto para enviar.")
       reset()
       onCreated?.()
       onClose()
@@ -176,19 +213,19 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="bg-background border-border text-foreground w-[calc(100vw-2rem)] max-w-4xl sm:max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
+      <DialogContent className="bg-background w-[calc(100vw-2rem)] max-w-4xl sm:max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <AlertCircle className="w-5 h-5 text-destructive" />
-            Evento S-2210: Comunicação de Acidente de Trabalho (CAT)
+            S-2210 · Comunicação de acidente de trabalho (CAT)
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Leiaute S-1.3. Prazo legal: até o 1º dia útil seguinte ao acidente (imediato em caso de óbito). Os códigos seguem as
-            tabelas 13 a 17 do eSocial.
+            Prazo: até o 1º dia útil seguinte ao acidente (imediatamente em caso de óbito). O evento é validado ao gerar e enviado depois, pela lista de eventos.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6 py-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <RascunhosSalvos rascunhos={rascunhos.outros} onContinuar={continuarRascunho} onDescartar={rascunhos.descartar} />
           <div id="s2210-erros">
             <ErrorList errors={errors} />
           </div>
@@ -393,14 +430,7 @@ export default function EventS2210Modal({ isOpen, onClose, onCreated }: Props) {
             </div>
           </Section>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={handleClose} disabled={saving} className="border-border bg-transparent">
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground hover:bg-primary/90">
-              {saving ? "Gerando..." : "Gerar Evento S-2210"}
-            </Button>
-          </div>
+          <RodapeFormulario salvoEm={rascunhos.salvoEm} saving={saving} rotuloGerar="Gerar S-2210" onFechar={handleClose} onSalvarRascunho={salvarRascunho} />
         </form>
       </DialogContent>
     </Dialog>
