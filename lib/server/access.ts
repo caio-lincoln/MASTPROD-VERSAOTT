@@ -15,6 +15,19 @@ export async function requireUser(): Promise<SessionUser> {
   if (!user) {
     throw new HttpError(401, "Sessão expirada. Faça login novamente.")
   }
+  // O cadastro vale mais que a sessão: usuário desativado perde o acesso na hora e
+  // mudança de perfil (admin/usuário) vale já na próxima requisição
+  const [atual] = await query<{ nome: string; role: "admin" | "user"; ativo: boolean }>(
+    "SELECT nome, role, ativo FROM app_users WHERE id = $1",
+    [user.id]
+  )
+  if (!atual?.ativo) throw new HttpError(401, "Acesso desativado. Fale com o administrador.")
+  return { ...user, nome: atual.nome, role: atual.role }
+}
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser()
+  if (user.role !== "admin") throw new HttpError(403, "Apenas administradores podem fazer isso.")
   return user
 }
 

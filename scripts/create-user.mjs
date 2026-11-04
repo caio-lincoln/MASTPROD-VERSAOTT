@@ -35,8 +35,10 @@ const client = new pg.Client({
 })
 await client.connect()
 const hash = await bcrypt.hash(password, 12)
+// SEED_ADMIN_RESET=1: na inicialização também redefine a senha (use uma vez e remova a variável)
+const redefinir = inicializacao && process.env.SEED_ADMIN_RESET === "1"
 const { rowCount } = await client.query(
-  inicializacao
+  inicializacao && !redefinir
     ? `INSERT INTO app_users (email, nome, senha_hash, role) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING`
     : `INSERT INTO app_users (email, nome, senha_hash, role)
        VALUES ($1, $2, $3, $4)

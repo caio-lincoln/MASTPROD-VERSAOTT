@@ -21,6 +21,7 @@ import {
   Check,
   Search,
   LayoutGrid,
+  UserCog,
   type LucideIcon,
 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
@@ -72,6 +73,7 @@ const SECOES_GERAIS: MenuItem[] = [
   { href: "/dashboard", label: "Todas as empresas", icon: LayoutGrid, description: "Resumo de todas as empresas" },
   { href: "/dashboard/companies", label: "Cadastro de empresas", icon: Building2, description: "Empregadores e estabelecimentos" },
   { href: "/dashboard/settings", label: "Configurações", icon: Settings, description: "Certificados digitais e ambiente" },
+  { href: "/dashboard/usuarios", label: "Usuários", icon: UserCog, description: "Acessos e senhas" },
 ]
 
 export function menuDaEmpresa(empresaId: string | null) {
@@ -186,11 +188,13 @@ function SeletorEmpresa({ empresas, atual, mini }: { empresas: EmpresaResumo[]; 
 export function Sidebar({
   empresas,
   empresaAtual,
+  isAdmin = false,
   mobileOpen = false,
   onMobileClose,
 }: {
   empresas: EmpresaResumo[]
   empresaAtual: EmpresaResumo | null
+  isAdmin?: boolean
   mobileOpen?: boolean
   onMobileClose?: () => void
 }) {
@@ -300,7 +304,7 @@ export function Sidebar({
           <div>
             {grupoTitulo("Geral")}
             <ul className="space-y-0.5">
-              {SECOES_GERAIS.map((item) => (
+              {SECOES_GERAIS.filter((i) => isAdmin || i.href !== "/dashboard/usuarios").map((item) => (
                 <li key={item.href}>{link(item)}</li>
               ))}
             </ul>
