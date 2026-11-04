@@ -45,6 +45,7 @@ import EventS2210Modal from "@/components/event-s2210-modal"
 import { db } from "@/lib/data-client"
 import { transmitEvent, consultEvent, regenerateEventXml } from "@/lib/esocial/transmission/gateway"
 import { cn } from "@/lib/utils"
+import { ConteudoEvento, resumoS2240 } from "@/components/esocial-conteudo-evento"
 
 // ---------------------------------------------------------------------------
 // Tipos e regras de apresentação
@@ -652,7 +653,7 @@ export default function ESocialContent({ environment }: { environment: "producti
       <Modal
         open={!!envio}
         onOpenChange={(o) => !o && !progresso && setEnvio(null)}
-        size="sm"
+        size="md"
         icon={Send}
         tone="brand"
         title={envio && envio.length > 1 ? `Enviar ${envio.length} eventos` : "Enviar evento"}
@@ -686,6 +687,7 @@ export default function ESocialContent({ environment }: { environment: "producti
               full
             />
           </DetailGrid>
+          {envio && <OQueSeraEnviado eventos={envio} />}
           {progresso && (
             <div className="h-1.5 rounded-full bg-muted overflow-hidden">
               <div className="h-full bg-primary transition-all" style={{ width: `${(progresso.feitos / progresso.total) * 100}%` }} />
@@ -866,21 +868,79 @@ function DetalheEvento({
             <DetailItem label="Protocolo de envio" value={evento.protocolo ? <span className="font-mono break-all">{evento.protocolo}</span> : null} />
           </DetailGrid>
         </DetailSection>
-        {evento.xml_envio && (
-          <DetailSection title="XML de envio">
-            <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
-              <code className="break-all whitespace-pre-wrap font-mono">{evento.xml_envio}</code>
-            </pre>
-          </DetailSection>
-        )}
-        {retorno && (
-          <DetailSection title="XML de retorno">
-            <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
-              <code className="break-all whitespace-pre-wrap font-mono">{retorno}</code>
-            </pre>
-          </DetailSection>
+        <ConteudoEvento tipo={evento.tipo_evento} xml={evento.xml_envio} />
+        {(evento.xml_envio || retorno) && (
+          <details className="group rounded-lg border border-border">
+            <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-foreground">Ver XML técnico</summary>
+            <div className="space-y-4 px-4 pb-4">
+              {evento.xml_envio && (
+                <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
+                  <code className="break-all whitespace-pre-wrap font-mono">{evento.xml_envio}</code>
+                </pre>
+              )}
+              {retorno && (
+                <>
+                  <p className="text-xs font-medium text-muted-foreground">Retorno do eSocial</p>
+                  <pre className="bg-muted p-4 rounded-lg border border-border text-xs text-muted-foreground overflow-auto max-h-60">
+                    <code className="break-all whitespace-pre-wrap font-mono">{retorno}</code>
+                  </pre>
+                </>
+              )}
+            </div>
+          </details>
         )}
       </div>
     </Modal>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Confirmação de envio: o que será declarado, em linguagem simples
+// ---------------------------------------------------------------------------
+
+function OQueSeraEnviado({ eventos }: { eventos: EventoRow[] }) {
+  const [aberto, setAberto] = useState(false)
+  if (eventos.length === 1) {
+    const e = eventos[0]
+    return (
+      <details className="rounded-lg border border-border" open={aberto} onToggle={(ev) => setAberto((ev.target as HTMLDetailsElement).open)}>
+        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-foreground">O que será declarado ao eSocial</summary>
+        <div className="px-4 pb-4">{aberto && <ConteudoEvento tipo={e.tipo_evento} xml={e.xml_envio} />}</div>
+      </details>
+    )
+  }
+  // Vários: agrupa por condição (setor, agentes e responsável)
+  const grupos = new Map<string, { texto: string; aviso: boolean; total: number }>()
+  for (const e of eventos) {
+    if (e.tipo_evento !== "S-2240") {
+      const k = e.tipo_evento
+      grupos.set(k, { texto: `${e.tipo_evento} · ${resumo(e)}`, aviso: false, total: (grupos.get(k)?.total ?? 0) + 1 })
+      continue
+    }
+    const r = resumoS2240(e.xml_envio)
+    const agentes = r?.semAgente ? "sem agente nocivo" : `agentes ${r?.agentes.join(", ") || "—"}`
+    const resp = r?.responsaveis.map((x) => x.orgao ?? `CPF ${x.cpf ?? "—"}`).join(", ") || "sem responsável"
+    const k = `${r?.setor}|${agentes}|${resp}`
+    grupos.set(k, {
+      texto: `${r?.setor ?? "—"} · ${agentes} · responsável ${resp}`,
+      aviso: !r?.semAgente && !!r?.responsaveis.some((x) => !x.orgao),
+      total: (grupos.get(k)?.total ?? 0) + 1,
+    })
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-foreground">O que será declarado</p>
+      <ul className="divide-y divide-border rounded-lg border border-border bg-card max-h-56 overflow-y-auto">
+        {[...grupos.values()]
+          .sort((a, b) => b.total - a.total)
+          .map((g) => (
+            <li key={g.texto} className="px-4 py-2.5 flex items-start gap-3 text-sm">
+              <span className="tabular-nums font-semibold text-foreground w-10 shrink-0">{g.total}</span>
+              <span className={cn("min-w-0", g.aviso ? "text-warning" : "text-foreground")}>{g.texto}</span>
+            </li>
+          ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">Abra um evento (Ver detalhes) para conferir tudo o que ele declara.</p>
+    </div>
   )
 }
