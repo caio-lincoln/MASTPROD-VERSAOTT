@@ -41,7 +41,7 @@ interface EventS2240ModalProps {
 const NOVO = "__novo__"
 const AUSENCIA = "09.01.001"
 
-const UNIDADES = [
+export const UNIDADES = [
   ["1", "dose diária de ruído"], ["2", "dB (linear)"], ["3", "dB(C)"], ["4", "dB(A)"], ["5", "m/s²"],
   ["6", "m/s^1,75"], ["7", "ppm"], ["8", "mg/m³"], ["9", "f/cm³"], ["10", "ºC"], ["11", "m/s"],
   ["12", "porcentual"], ["13", "lux"], ["14", "ufc/m³"], ["15", "dose diária"], ["16", "dose mensal"],
@@ -50,7 +50,7 @@ const UNIDADES = [
   ["29", "mppdc"], ["30", "UR (%)"],
 ] as const
 
-const REQUISITOS_EPI = [
+export const REQUISITOS_EPI = [
   ["medProtecao", "Antes do EPI, foram priorizadas proteções coletivas ou administrativas?"],
   ["condFuncto", "As condições de funcionamento do EPI foram observadas?"],
   ["usoInint", "O EPI é usado durante toda a exposição?"],

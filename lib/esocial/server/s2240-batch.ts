@@ -2,6 +2,7 @@ import "server-only"
 import { query, queryOne } from "@/lib/server/db"
 import { HttpError } from "@/lib/server/access"
 import { ValidationError, createS2240Event, type S2240Input } from "./s2240"
+import { chaveCargo, gheComoModelo, listarGhes, mapaCargoGhe } from "@/lib/server/ghe"
 
 /**
  * S-2240 em lote: gera o evento para vários trabalhadores a partir de um modelo
@@ -92,8 +93,11 @@ export async function listarPendentes(empresaId: string) {
     [empresaId]
   )
 
+  const ghes = await listarGhes(empresaId, true)
+
   return {
     dataMinimaSugerida: primeiro?.min ?? null,
+    ghes: ghes.map((g) => ({ id: g.id, nome: g.nome, cargos: g.cargos, agentes: g.agentes.map((a) => a.codAgNoc).join(", ") })),
     pendentes: pendentes.map<Pendente>((p) => ({
       id: p.vinculo_id,
       funcionarioId: p.id,
@@ -167,6 +171,8 @@ export interface LoteParams {
   vinculoIds: string[]
   /** Usa o S-2240 anterior do próprio trabalhador (readmissão) quando existir */
   copiarAnterior: boolean
+  /** Usa o GHE do cargo de cada trabalhador (quem não tem S-2240 anterior a repetir) */
+  porGhe?: boolean
   /** Exposição usada como modelo para quem não tem S-2240 anterior */
   modeloExposicaoId?: string | null
   /** Início da condição: data de admissão do vínculo atual ou uma data fixa */
@@ -195,6 +201,7 @@ export async function gerarLoteS2240(userId: string, p: LoteParams): Promise<Res
   }
 
   const { pendentes } = await listarPendentes(p.empresaId)
+  const gheDoCargo = p.porGhe ? mapaCargoGhe(await listarGhes(p.empresaId, true)) : null
   const porId = new Map(pendentes.map((x) => [x.id, x]))
   const cacheModelos = new Map<string, Awaited<ReturnType<typeof exposicaoComoModelo>>>()
   const modelo = async (id: string) => {
@@ -210,9 +217,14 @@ export async function gerarLoteS2240(userId: string, p: LoteParams): Promise<Res
       continue
     }
     try {
-      const fonteId = p.copiarAnterior && t.anterior ? t.anterior.exposicaoId : p.modeloExposicaoId
+      const repete = p.copiarAnterior && t.anterior
+      const fonteId = repete ? t.anterior!.exposicaoId : p.modeloExposicaoId
       let base: Awaited<ReturnType<typeof exposicaoComoModelo>>
-      if (fonteId) base = await modelo(fonteId)
+      if (!repete && gheDoCargo) {
+        const ghe = gheDoCargo.get(chaveCargo(t.cargo))
+        if (!ghe) throw new ValidationError([t.cargo?.trim() ? `O cargo "${t.cargo.trim()}" não está em nenhum GHE ativo.` : "Trabalhador sem cargo; não há GHE para ele."])
+        base = gheComoModelo(ghe)
+      } else if (fonteId) base = await modelo(fonteId)
       else if (p.semAgente?.ambienteId) {
         const cargo = (t.cargo ?? "").trim()
         base = {

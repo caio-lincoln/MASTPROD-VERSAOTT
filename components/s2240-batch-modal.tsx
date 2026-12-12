@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Layers, Search, CheckCircle2, Repeat, ShieldOff, Copy, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react"
+import { Layers, Search, CheckCircle2, Repeat, ShieldOff, Copy, ChevronDown, ChevronRight, AlertTriangle, Boxes, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -57,12 +57,21 @@ interface Resultado {
   falhas: { vinculoId: string; nome: string; erros: string[] }[]
 }
 
-type Origem = "semAgente" | "modelo"
+interface GheResumo {
+  id: string
+  nome: string
+  cargos: string[]
+  agentes: string
+}
+
+type Origem = "semAgente" | "modelo" | "ghe"
 
 const PASSOS = ["Quem", "Como", "Conferir"] as const
 const AUSENCIA = "09.01.001"
 
 const dataBR = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—")
+const chaveCargo = (c: string | null | undefined) =>
+  (c ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase()
 const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
@@ -70,6 +79,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
   const [empresaId, setEmpresaId] = useState("")
   const [pendentes, setPendentes] = useState<Pendente[]>([])
   const [modelos, setModelos] = useState<Modelo[]>([])
+  const [ghes, setGhes] = useState<GheResumo[]>([])
   const [ambientes, setAmbientes] = useState<Ambiente[]>([])
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([])
   const [responsavelId, setResponsavelId] = useState("")
@@ -116,6 +126,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
       if (!res.ok) throw new Error(body?.error?.message || "Erro ao carregar os trabalhadores.")
       setPendentes(body.pendentes)
       setModelos(body.modelos)
+      setGhes(body.ghes ?? [])
       setAmbientes(body.ambientes ?? [])
       setResponsaveis(body.responsaveis ?? [])
       setResponsavelId((body.responsaveis ?? [])[0]?.id ?? "")
@@ -125,7 +136,8 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
       setAmbienteId((body.ambientes ?? [])[0]?.id ?? "")
       // Sem modelos, o caminho é "sem agente nocivo"; com modelo "sem agente" existente, ele é sugerido
       const modeloSemAgente = (body.modelos as Modelo[]).find((m) => m.agentes === AUSENCIA)
-      setOrigem(body.modelos.length && !modeloSemAgente ? "modelo" : "semAgente")
+      // Com GHEs cadastrados, o padrão é cada um receber o GHE do seu cargo
+      setOrigem((body.ghes ?? []).length ? "ghe" : body.modelos.length && !modeloSemAgente ? "modelo" : "semAgente")
     } catch (err: any) {
       setErro(err.message)
     } finally {
@@ -177,6 +189,15 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
   const comAnterior = escolhidos.filter((p) => p.anterior)
   const precisamDeOrigem = escolhidos.filter((p) => !(repetirAnterior && p.anterior))
 
+  // GHE de cada cargo (mesma normalização do servidor)
+  const gheDoCargo = useMemo(() => {
+    const mapa = new Map<string, GheResumo>()
+    for (const g of ghes) for (const c of g.cargos) mapa.set(chaveCargo(c), g)
+    return mapa
+  }, [ghes])
+  const gheDe = (p: Pendente) => gheDoCargo.get(chaveCargo(p.cargo))
+  const semGhe = origem === "ghe" ? precisamDeOrigem.filter((p) => !gheDe(p)) : []
+
   // ---------------------------------------------------------------------------
   // Passo 2: como
   // ---------------------------------------------------------------------------
@@ -190,6 +211,10 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
 
   const comoDe = (p: Pendente) => {
     if (repetirAnterior && p.anterior) return { icone: Repeat, texto: `Repete o anterior (${p.anterior.setor})` }
+    if (origem === "ghe") {
+      const g = gheDe(p)
+      return g ? { icone: Boxes, texto: g.nome } : { icone: XCircle, texto: "Cargo sem GHE: não será gerado" }
+    }
     if (origem === "semAgente") return { icone: ShieldOff, texto: "Sem agente nocivo" }
     const m = modelos.find((x) => x.exposicaoId === modeloId)
     return { icone: Copy, texto: m ? `Como ${m.setor}` : "Modelo" }
@@ -201,6 +226,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
       if (origem === "semAgente" && atividadeModo === "texto" && !atividadeTexto.trim()) return "Descreva as atividades."
       if (origem === "semAgente" && !responsavelId) return "Escolha o responsável técnico (o eSocial exige mesmo sem agente nocivo)."
       if (origem === "modelo" && !modeloId) return "Escolha o S-2240 que servirá de modelo."
+      if (origem === "ghe" && semGhe.length === precisamDeOrigem.length) return "Nenhum dos cargos escolhidos está em um GHE."
     }
     if (dataModo === "fixa" && !dataFixa) return "Informe a data de início."
     return null
@@ -219,8 +245,10 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           empresaId,
-          vinculoIds: escolhidos.map((p) => p.id),
+          // Quem está sem GHE fica de fora (a tela já avisou)
+          vinculoIds: escolhidos.filter((p) => !semGhe.includes(p)).map((p) => p.id),
           copiarAnterior: repetirAnterior,
+          porGhe: origem === "ghe",
           modeloExposicaoId: origem === "modelo" ? modeloId || null : null,
           semAgente:
             origem === "semAgente"
@@ -279,7 +307,7 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
         </Button>
       ) : (
         <Button onClick={gerar} disabled={gerando}>
-          {gerando ? "Gerando…" : `Gerar ${escolhidos.length} S-2240`}
+          {gerando ? "Gerando…" : `Gerar ${escolhidos.length - semGhe.length} S-2240`}
         </Button>
       )}
     </>
@@ -418,6 +446,15 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
                   Qual a condição de trabalho dos outros {precisamDeOrigem.length}?
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {ghes.length > 0 && (
+                    <Opcao
+                      ativo={origem === "ghe"}
+                      onClick={() => setOrigem("ghe")}
+                      icone={Boxes}
+                      titulo="Pelo GHE do cargo"
+                      texto="Cada trabalhador recebe a condição do GHE em que o seu cargo está."
+                    />
+                  )}
                   <Opcao
                     ativo={origem === "semAgente"}
                     onClick={() => setOrigem("semAgente")}
@@ -435,7 +472,29 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
                   />
                 </div>
 
-                {origem === "semAgente" ? (
+                {origem === "ghe" ? (
+                  <div className="space-y-3 rounded-lg bg-muted/40 p-4">
+                    <ul className="space-y-1 text-sm">
+                      {ghes.map((g) => {
+                        const n = precisamDeOrigem.filter((p) => gheDe(p)?.id === g.id).length
+                        return n ? (
+                          <li key={g.id} className="flex justify-between gap-3">
+                            <span>{g.nome} <span className="text-xs text-muted-foreground">({g.agentes === AUSENCIA ? "sem agente nocivo" : g.agentes})</span></span>
+                            <span className="tabular-nums">{n}</span>
+                          </li>
+                        ) : null
+                      })}
+                    </ul>
+                    {semGhe.length > 0 && (
+                      <ModalNotice tone="warning">
+                        {semGhe.length} trabalhador(es) com cargo fora de qualquer GHE não terão S-2240 gerado agora:{" "}
+                        {[...new Set(semGhe.map((p) => p.cargo?.trim() || "sem cargo"))].slice(0, 5).join(", ")}
+                        {new Set(semGhe.map((p) => p.cargo)).size > 5 ? "…" : ""}.{" "}
+                        <Link href={`/empresa/${empresaId}/ghe`} className="underline font-medium">Ajustar os GHEs</Link>
+                      </ModalNotice>
+                    )}
+                  </div>
+                ) : origem === "semAgente" ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-lg bg-muted/40 p-4">
                     <Field label="Ambiente de trabalho *">
                       {ambientes.length ? (
@@ -556,11 +615,11 @@ export default function S2240BatchModal({ isOpen, onClose, onCreated }: Props) {
           // ------------------------------- Passo 3 -------------------------------
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Resumo numero={escolhidos.length} texto="eventos serão gerados" />
+              <Resumo numero={escolhidos.length - semGhe.length} texto="eventos serão gerados" />
               <Resumo numero={escolhidos.length - precisamDeOrigem.length} texto="repetem o S-2240 anterior" />
               <Resumo
-                numero={precisamDeOrigem.length}
-                texto={origem === "semAgente" ? "sem agente nocivo" : "copiados do modelo"}
+                numero={precisamDeOrigem.length - semGhe.length}
+                texto={origem === "ghe" ? "pelo GHE do cargo" : origem === "semAgente" ? "sem agente nocivo" : "copiados do modelo"}
               />
             </div>
             <ModalNotice tone="warning" title="Confira antes de gerar">
