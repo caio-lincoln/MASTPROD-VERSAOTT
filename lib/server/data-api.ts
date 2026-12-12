@@ -59,6 +59,8 @@ const TABLES: Record<string, TableConfig> = {
   funcionario_vinculos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
   cats: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
   toxicologicos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
+  clinicas: { scope: { kind: "column", column: "empresa_id" } },
+  medicos: { scope: { kind: "column", column: "empresa_id" } },
   esocial_importacoes: { scope: { kind: "column", column: "empresa_id" }, readOnly: true },
 }
 

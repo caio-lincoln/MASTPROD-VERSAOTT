@@ -11,6 +11,7 @@ import { createSstEvent } from "@/lib/esocial/transmission/gateway"
 import { TIPOS_EXAME } from "@/lib/esocial/events/S-2220"
 import { Choice, ErrorList, Field, RascunhosSalvos, RodapeFormulario, Section, TabelaInput, TextInput, TrabalhadorSection, UFS, useRascunhos, useTrabalhador } from "./esocial-form-parts"
 import { toast } from "sonner"
+import { MedicoPicker } from "./medico-picker"
 
 interface Props {
   isOpen: boolean
@@ -246,6 +247,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
           </Section>
 
           <Section title="Médico que emitiu o ASO" description="Sugerido a partir do último ASO desta empresa.">
+            <MedicoPicker empresaId={t.empresaId} onPick={(m) => setMedico({ nmMed: m.nome, nrCRM: m.crm, ufCRM: m.uf_crm })} />
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Field label="Nome *" className="md:col-span-2">
                 <TextInput value={medico.nmMed} onChange={(e) => setMedico({ ...medico, nmMed: e.target.value })} maxLength={70} />
@@ -264,6 +266,13 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
               <input type="checkbox" checked={temResp} onChange={(e) => setTemResp(e.target.checked)} />
               Informar o médico responsável/coordenador do PCMSO
             </label>
+            {temResp && (
+              <MedicoPicker
+                empresaId={t.empresaId}
+                coordenadores
+                onPick={(m) => setResp({ nmResp: m.nome, cpfResp: m.cpf ?? "", nrCRM: m.crm, ufCRM: m.uf_crm })}
+              />
+            )}
             {temResp && (
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <Field label="Nome *" className="md:col-span-2">

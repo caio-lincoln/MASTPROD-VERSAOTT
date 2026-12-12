@@ -10,6 +10,7 @@ import { createSstEvent } from "@/lib/esocial/transmission/gateway"
 import { MESES_VALIDADE_TOXICOLOGICO } from "@/lib/esocial/events/S-2221"
 import { Ajuda, Choice, ErrorList, Field, RascunhosSalvos, RodapeFormulario, Section, TextInput, TrabalhadorSection, UFS, useRascunhos, useTrabalhador } from "./esocial-form-parts"
 import { toast } from "sonner"
+import { MedicoPicker } from "./medico-picker"
 
 interface Props {
   isOpen: boolean
@@ -169,6 +170,7 @@ export default function EventS2221Modal({ isOpen, onClose, onCreated }: Props) {
           </Section>
 
           <Section title="Médico revisor" description="Médico que assinou o laudo. Sugerido a partir do último exame desta empresa.">
+            <MedicoPicker empresaId={t.empresaId} onPick={(m) => setMedico({ nmMed: m.nome, nrCRM: m.crm, ufCRM: m.uf_crm })} />
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Field label="Nome *" className="md:col-span-2">
                 <TextInput value={medico.nmMed} onChange={(e) => setMedico({ ...medico, nmMed: e.target.value })} maxLength={70} />

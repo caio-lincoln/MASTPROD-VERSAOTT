@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   LayoutDashboard,
   MapPinned,
+  Stethoscope,
   X,
   ChevronsUpDown,
   Check,
@@ -53,6 +54,7 @@ const SECOES_EMPRESA: { grupo: string; itens: { sub: string; label: string; icon
     itens: [
       { sub: "funcionarios", label: "Funcionários", icon: Users, description: "Trabalhadores e vínculos" },
       { sub: "ambientes", label: "Ambientes e responsáveis", icon: MapPinned, description: "Locais de trabalho e responsáveis técnicos" },
+      { sub: "saude", label: "Clínicas e médicos", icon: Stethoscope, description: "Coordenador do PCMSO, examinadores e clínicas" },
     ],
   },
   {
