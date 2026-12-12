@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { MODAL_RESPONSIVO } from "@/components/ui/modal"
-import { ShieldCheck, ShieldAlert, ShieldX, Upload, KeyRound, Server, FileCode2, Building2 } from "lucide-react"
+import { ShieldCheck, ShieldAlert, ShieldX, Upload, KeyRound, Server, FileCode2, Building2, Handshake, Info } from "lucide-react"
 import { toast } from "sonner"
 import { DashboardHeader } from "@/components/visual-components"
 import { db } from "@/lib/data-client"
@@ -28,8 +28,11 @@ interface Empresa {
 interface Certificado {
   id: string
   name: string
+  titular_documento: string | null
+  titular_nome: string | null
   valid_from: string | null
   valid_to: string | null
+  empresas: { id: string; is_default: boolean }[]
 }
 
 interface Vinculo {
@@ -40,6 +43,19 @@ interface Vinculo {
 
 const DIA = 24 * 60 * 60 * 1000
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "—")
+const limpo = (doc: string | null | undefined) => (doc ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase()
+const fmtDoc = (doc: string | null) => {
+  const d = limpo(doc)
+  if (d.length === 14) return d.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, "$1.$2.$3/$4-$5")
+  if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4")
+  return doc ?? "—"
+}
+/** O titular é a própria empresa (mesmo CNPJ, ou mesma raiz no caso de filial)? */
+const ehProprio = (cert: Certificado, empresa: Empresa) => {
+  const t = limpo(cert.titular_documento)
+  const c = limpo(empresa.cnpj)
+  return !!t && (t === c || (t.length === 14 && c.length === 14 && t.slice(0, 8) === c.slice(0, 8)))
+}
 
 type Situacao = { tipo: "ok" | "alerta" | "vencido" | "sem"; titulo: string; detalhe: string }
 
@@ -72,21 +88,22 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
   const [empresas, setEmpresas] = useState<Empresa[]>([])
   const [vinculos, setVinculos] = useState<Vinculo[]>([])
   const [carregando, setCarregando] = useState(true)
+  const [certificados, setCertificados] = useState<Certificado[]>([])
   const [alvo, setAlvo] = useState<Empresa | null>(null)
+  const [procuracao, setProcuracao] = useState<Certificado | null>(null)
 
   const carregar = useCallback(async () => {
     const { data: emps } = await db.from("empresas").select("id, razao_social, cnpj").order("razao_social")
-    const lista = (emps || []) as Empresa[]
-    setEmpresas(lista)
-    if (lista.length) {
-      const { data } = await db
-        .from("company_certificates")
-        .select("company_id, is_default, certificate:certificates(id, name, valid_from, valid_to)")
-        .in("company_id", lista.map((e) => e.id))
-      setVinculos((data || []) as Vinculo[])
-    }
+    setEmpresas((emps || []) as Empresa[])
+    const res = await fetch("/api/certificates")
+    const body = await res.json().catch(() => null)
+    const certs: Certificado[] = res.ok ? body?.certificados ?? [] : []
+    setCertificados(certs)
+    setVinculos(certs.flatMap((c) => c.empresas.map((e) => ({ company_id: e.id, is_default: e.is_default, certificate: c }))))
     setCarregando(false)
   }, [])
+
+  const nomeEmpresa = (id: string) => empresas.find((e) => e.id === id)?.razao_social ?? "Empresa"
 
   useEffect(() => {
     carregar()
@@ -136,6 +153,11 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{e.razao_social}</p>
                       <p className="text-xs text-muted-foreground tabular-nums">CNPJ {e.cnpj}</p>
+                      {cert && cert.titular_documento && !ehProprio(cert, e) && (
+                        <p className="text-xs text-brand-strong mt-0.5 flex items-center gap-1">
+                          <Handshake className="w-3.5 h-3.5" /> Por procuração: {cert.titular_nome ?? fmtDoc(cert.titular_documento)}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-4 sm:justify-end">
@@ -157,6 +179,49 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
         )}
       </section>
 
+      {!carregando && certificados.length > 0 && (
+        <section className="bg-card border border-border rounded-xl shadow-card">
+          <div className="px-6 py-5 border-b border-border flex items-start gap-4">
+            <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center shrink-0">
+              <Handshake className="w-5 h-5 text-brand-strong" strokeWidth={1.75} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Procuração eletrônica</h2>
+              <p className="text-sm text-muted-foreground mt-0.5 max-w-3xl">
+                Um certificado pode enviar os eventos de várias empresas. Para isso, cada empresa precisa dar procuração
+                eletrônica ao titular do certificado no e-CAC (serviço eSocial). Escolha aqui quais empresas cada certificado atende.
+              </p>
+            </div>
+          </div>
+          <ul className="divide-y divide-border">
+            {certificados.map((c) => {
+              const s = situacao(c)
+              const est = ESTILO[s.tipo]
+              return (
+                <li key={c.id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground truncate">{c.titular_nome ?? c.name}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {c.titular_documento ? `${limpo(c.titular_documento).length === 11 ? "CPF" : "CNPJ"} ${fmtDoc(c.titular_documento)}` : "Titular não identificado"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1 truncate">
+                      {c.empresas.length === 1 ? "Usado por " : `Usado por ${c.empresas.length} empresas: `}
+                      {c.empresas.map((e) => nomeEmpresa(e.id)).join(", ")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 sm:justify-end">
+                    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", est.chip)}>{s.titulo}</span>
+                    <Button variant="outline" size="sm" onClick={() => setProcuracao(c)} disabled={s.tipo === "vencido"}>
+                      Escolher empresas
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <InfoCard
           icon={Server}
@@ -168,6 +233,16 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
         <InfoCard icon={FileCode2} rotulo="Leiaute dos eventos" valor={versaoLeiaute} detalhe="Versão vigente do eSocial" />
         <InfoCard icon={KeyRound} rotulo="Versão do aplicativo" valor={verProc} detalhe="Informada nos eventos (verProc)" />
       </section>
+
+      <ProcuracaoDialog
+        certificado={procuracao}
+        empresas={empresas}
+        onClose={() => setProcuracao(null)}
+        onSaved={async () => {
+          setProcuracao(null)
+          await carregar()
+        }}
+      />
 
       <CertificadoDialog
         empresa={alvo}
@@ -237,7 +312,7 @@ function CertificadoDialog({ empresa, onClose, onSaved }: { empresa: Empresa | n
       const doc: string | null = body?.info?.documento ?? null
       const cnpj = empresa.cnpj.replace(/[^0-9A-Za-z]/g, "").toUpperCase()
       if (doc && cnpj && doc !== cnpj) {
-        toast.warning(`Certificado ativo, mas emitido para outro documento (${doc}). Para enviar por terceiros é preciso procuração eletrônica no eSocial.`)
+        toast.warning(`Certificado ativo, emitido para outro documento (${fmtDoc(doc)}). O envio vale por procuração eletrônica: confira se a empresa deu a procuração no e-CAC.`)
       } else {
         toast.success(`Certificado ativo até ${fmt(body?.info?.validTo)}.`)
       }
@@ -278,6 +353,116 @@ function CertificadoDialog({ empresa, onClose, onSaved }: { empresa: Empresa | n
             </Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ProcuracaoDialog({
+  certificado,
+  empresas,
+  onClose,
+  onSaved,
+}: {
+  certificado: Certificado | null
+  empresas: Empresa[]
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
+  const [busca, setBusca] = useState("")
+  const [salvando, setSalvando] = useState(false)
+
+  useEffect(() => {
+    setMarcadas(new Set(certificado?.empresas.map((e) => e.id) ?? []))
+    setBusca("")
+  }, [certificado])
+
+  const termo = busca.trim().toLowerCase()
+  const visiveis = empresas.filter((e) => !termo || e.razao_social.toLowerCase().includes(termo) || limpo(e.cnpj).includes(limpo(termo)))
+  const alternar = (id: string) =>
+    setMarcadas((atual) => {
+      const novo = new Set(atual)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+
+  const salvar = async () => {
+    if (!certificado) return
+    if (!marcadas.size) {
+      toast.error("Marque ao menos uma empresa.")
+      return
+    }
+    setSalvando(true)
+    try {
+      const res = await fetch(`/api/certificates/${certificado.id}/empresas`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ empresaIds: [...marcadas] }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(body?.error?.message || "Não foi possível salvar.")
+      toast.success("Empresas atualizadas. As novas passam a enviar com este certificado.")
+      onSaved()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao salvar.")
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <Dialog open={!!certificado} onOpenChange={(o) => !o && !salvando && onClose()}>
+      <DialogContent className={cn("sm:max-w-xl", MODAL_RESPONSIVO)}>
+        <DialogHeader>
+          <DialogTitle>Empresas atendidas por este certificado</DialogTitle>
+          <DialogDescription>
+            {certificado?.titular_nome ?? certificado?.name}
+            {certificado?.titular_documento ? ` · ${fmtDoc(certificado.titular_documento)}` : ""}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="rounded-lg bg-brand-soft/60 px-3 py-2.5 text-xs text-foreground flex gap-2">
+          <Info className="w-4 h-4 shrink-0 text-brand-strong mt-0.5" />
+          <span>
+            Nas empresas marcadas como procuração, o eSocial só aceita o envio se a empresa tiver cadastrado no e-CAC uma
+            procuração eletrônica para este titular com acesso ao eSocial. Sem ela, os eventos voltam recusados.
+          </span>
+        </div>
+        <Input placeholder="Buscar por nome ou CNPJ" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <ul className="max-h-72 overflow-y-auto divide-y divide-border rounded-lg border border-border">
+          {visiveis.map((e) => {
+            const proprio = certificado ? ehProprio(certificado, e) : false
+            return (
+              <li key={e.id}>
+                <label className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/50">
+                  <input type="checkbox" checked={marcadas.has(e.id)} onChange={() => alternar(e.id)} className="h-4 w-4" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-foreground truncate">{e.razao_social}</span>
+                    <span className="block text-xs text-muted-foreground tabular-nums">CNPJ {e.cnpj}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                      proprio ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {proprio ? "Própria" : "Procuração"}
+                  </span>
+                </label>
+              </li>
+            )
+          })}
+          {!visiveis.length && <li className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhuma empresa encontrada.</li>}
+        </ul>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={salvando}>
+            Cancelar
+          </Button>
+          <Button type="button" onClick={salvar} disabled={salvando}>
+            {salvando ? "Salvando…" : `Salvar (${marcadas.size})`}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

@@ -1,9 +1,20 @@
 import { withTransaction } from "@/lib/server/db"
-import { HttpError, assertCompanyAccess, errorResponse, requireUser } from "@/lib/server/access"
+import { HttpError, accessibleCompanyIds, assertCompanyAccess, errorResponse, requireUser } from "@/lib/server/access"
+import { listarCertificados, nomeDoTitular } from "@/lib/server/certificados"
 import { encryptCertificateSecret } from "@/lib/esocial/certificates/secret"
 import { loadPfx } from "@/lib/esocial/certificates/pfx"
 
 export const runtime = "nodejs"
+
+/** Certificados das empresas que o usuário acessa, com o titular e as empresas que cada um atende. */
+export async function GET() {
+  try {
+    const user = await requireUser()
+    return Response.json({ certificados: await listarCertificados(await accessibleCompanyIds(user)) })
+  } catch (err) {
+    return errorResponse(err)
+  }
+}
 
 /**
  * Cadastra o certificado A1 de uma empresa e o torna o padrão dela.
@@ -43,13 +54,16 @@ export async function POST(req: Request) {
         [body.companyId, material.info.fingerprint]
       )
       if (existente) {
-        await client.query("UPDATE certificates SET pfx_base64_encrypted = $1 WHERE id = $2", [encrypted, existente.id])
+        await client.query(
+          "UPDATE certificates SET pfx_base64_encrypted = $1, titular_documento = $2, titular_nome = $3 WHERE id = $4",
+          [encrypted, material.info.documento, nomeDoTitular(material.info.subject), existente.id]
+        )
         await client.query("UPDATE company_certificates SET is_default = (certificate_id = $2) WHERE company_id = $1", [body.companyId, existente.id])
         return existente
       }
       const { rows: [cert] } = await client.query(
-        `INSERT INTO certificates (name, pfx_base64_encrypted, fingerprint, valid_from, valid_to, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO certificates (name, pfx_base64_encrypted, fingerprint, valid_from, valid_to, created_by, titular_documento, titular_nome)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id, name, fingerprint, valid_from, valid_to, created_at`,
         [
           body.name || material.info.subject,
@@ -58,6 +72,8 @@ export async function POST(req: Request) {
           material.info.validFrom,
           material.info.validTo,
           user.id,
+          material.info.documento,
+          nomeDoTitular(material.info.subject),
         ]
       )
       await client.query("UPDATE company_certificates SET is_default = FALSE WHERE company_id = $1", [body.companyId])
