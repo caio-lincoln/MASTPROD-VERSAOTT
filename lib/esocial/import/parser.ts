@@ -29,6 +29,7 @@ export type EventKind =
   | "S-3000"
   | "S-2210"
   | "S-2220"
+  | "S-2221"
 
 const EVENT_TAGS: Record<string, EventKind> = {
   evtInfoEmpregador: "S-1000",
@@ -46,6 +47,7 @@ const EVENT_TAGS: Record<string, EventKind> = {
   evtExclusao: "S-3000",
   evtCAT: "S-2210",
   evtMonit: "S-2220",
+  evtToxic: "S-2221",
 }
 
 export interface ParsedEvent {
@@ -71,7 +73,7 @@ export interface ParseResult {
 /** Tipos de evento usados pela importação; os demais são pulados pelo nome do arquivo. */
 export const TIPOS_IMPORTADOS = new Set([
   "S-1000", "S-1005", "S-1200", "S-1202", "S-2200", "S-2205", "S-2206", "S-2210",
-  "S-2220", "S-2230", "S-2240", "S-2299", "S-2300", "S-2399", "S-3000",
+  "S-2220", "S-2221", "S-2230", "S-2240", "S-2299", "S-2300", "S-2399", "S-3000",
 ])
 
 /** O download do portal nomeia cada arquivo com o tipo: "ID...S-2200.xml". */
@@ -300,7 +302,7 @@ export interface ConsolidatedImport {
   excluidos: number // eventos anulados por S-3000
   retificados: number // eventos substituídos por retificação
   exclusoesSemRecibo: number // S-3000 cujo evento original não pôde ser identificado
-  /** Eventos de SST vigentes (S-2210, S-2220, S-2240), para importar como histórico */
+  /** Eventos de SST vigentes (S-2210, S-2220, S-2221, S-2240), para importar como histórico */
   sst: ParsedEvent[]
 }
 
@@ -632,6 +634,6 @@ export function consolidate(events: ParsedEvent[], empregadorDoc: string): Conso
     excluidos,
     retificados,
     exclusoesSemRecibo,
-    sst: vigentes.filter((e) => e.kind === "S-2210" || e.kind === "S-2220" || e.kind === "S-2240"),
+    sst: vigentes.filter((e) => ["S-2210", "S-2220", "S-2221", "S-2240"].includes(e.kind)),
   }
 }

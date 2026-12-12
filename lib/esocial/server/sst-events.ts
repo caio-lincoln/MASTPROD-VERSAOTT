@@ -5,12 +5,13 @@ import { HttpError } from "@/lib/server/access"
 import { empregadorIde } from "../events/common"
 import { buildS2220XML, validateS2220, type AsoDados } from "../events/S-2220"
 import { buildS2210XML, validateS2210, type CatDados } from "../events/S-2210"
+import { buildS2221XML, validateS2221, type ToxicologicoDados } from "../events/S-2221"
 import { ValidationError } from "./s2240"
 import { resolverVinculo } from "./vinculos"
 
 /**
- * S-2220 (ASO) e S-2210 (CAT): o conteúdo do evento fica em JSONB (asos.dados / cats.dados)
- * no vocabulário do leiaute, e o XML é sempre gerado a partir dele.
+ * S-2220 (ASO), S-2221 (toxicológico) e S-2210 (CAT): o conteúdo do evento fica em JSONB (asos.dados / cats.dados)
+ * no vocabulário do leiaute (toxicologicos.dados para o S-2221), e o XML é sempre gerado a partir dele.
  */
 
 export interface SstInput<T> {
@@ -60,9 +61,9 @@ export async function createS2220Event(userId: string, input: SstInput<AsoDados>
     if (errors.length) throw new ValidationError(errors)
 
     const { rows: [aso] } = await client.query(
-      `INSERT INTO asos (empresa_id, funcionario_id, tp_exame_ocup, dt_aso, res_aso, medico_nome, dados, created_by, matricula)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-      [input.empresaId, input.funcionarioId, input.dados.tpExameOcup, input.dados.dtAso, input.dados.resAso ?? null, input.dados.medico.nmMed, JSON.stringify(input.dados), userId, base.trabalhador.matricula]
+      `INSERT INTO asos (empresa_id, funcionario_id, tp_exame_ocup, dt_aso, res_aso, medico_nome, dados, created_by, matricula, dt_proximo_exame)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      [input.empresaId, input.funcionarioId, input.dados.tpExameOcup, input.dados.dtAso, input.dados.resAso ?? null, input.dados.medico.nmMed, JSON.stringify(input.dados), userId, base.trabalhador.matricula, input.dados.dtProximoExame || null]
     )
     const { id: idEvento, xml } = buildS2220XML(data)
     const evento = await insertEvento(client, {
@@ -108,7 +109,39 @@ export async function createS2210Event(userId: string, input: SstInput<CatDados>
   })
 }
 
-/** Regera o XML de um S-2220/S-2210 pendente a partir dos dados gravados (novo Id de evento). */
+export async function createS2221Event(userId: string, input: SstInput<ToxicologicoDados>) {
+  return withTransaction(async (client) => {
+    const base = await loadVinculo(client, input.empresaId, input.funcionarioId, input.matricula)
+    const data = { ...base, indRetif: input.indRetif ?? "1", nrRecibo: input.nrRecibo, toxicologico: input.dados }
+    const errors = validateS2221(data)
+    if (errors.length) throw new ValidationError(errors)
+
+    const t = input.dados
+    const { rows: [tox] } = await client.query(
+      `INSERT INTO toxicologicos (empresa_id, funcionario_id, matricula, dt_exame, cnpj_lab, cod_seq_exame, medico_nome, dados, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [input.empresaId, input.funcionarioId, base.trabalhador.matricula, t.dtExame, t.cnpjLab, t.codSeqExame.trim().toUpperCase(), t.nmMed, JSON.stringify(t), userId]
+    )
+    const { id: idEvento, xml } = buildS2221XML(data)
+    const evento = await insertEvento(client, {
+      empresaId: input.empresaId,
+      funcionarioId: input.funcionarioId,
+      tipo: "S-2221",
+      referenciaId: tox.id,
+      idEvento,
+      xml,
+      indRetif: data.indRetif,
+      nrRecibo: data.nrRecibo,
+      userId,
+    })
+    return { evento, xml }
+  })
+}
+
+/** Tabela de origem de cada evento de SST gerado a partir de um registro. */
+const ORIGEM: Record<string, string> = { "S-2220": "asos", "S-2210": "cats", "S-2221": "toxicologicos" }
+
+/** Regera o XML de um S-2220/S-2221/S-2210 pendente a partir dos dados gravados (novo Id de evento). */
 export async function regenerateSstXml(eventoId: string) {
   return withTransaction(async (client) => {
     const { rows: [ev] } = await client.query(
@@ -119,25 +152,28 @@ export async function regenerateSstXml(eventoId: string) {
     if (ev.status === "enviado" || ev.status === "processado") {
       throw new HttpError(409, "Evento já enviado. Para corrigir, gere uma retificação.")
     }
-    const tabela = ev.tipo_evento === "S-2220" ? "asos" : "cats"
-    const { rows: [origem] } = await client.query(`SELECT matricula FROM ${tabela} WHERE id = $1`, [ev.referencia_id])
+    const tabela = ORIGEM[ev.tipo_evento]
+    if (!tabela) throw new HttpError(400, `Regeração não suportada para ${ev.tipo_evento}.`)
+    const { rows: [origem] } = await client.query(`SELECT matricula, dados FROM ${tabela} WHERE id = $1`, [ev.referencia_id])
+    if (!origem) throw new HttpError(404, "Registro de origem do evento não encontrado.")
     const base = await loadVinculo(client, ev.empresa_id, ev.funcionario_id, origem?.matricula)
     const retif = { indRetif: ev.ind_retif ?? "1", nrRecibo: ev.nr_recibo_retif }
     let built: { id: string; xml: string }
     if (ev.tipo_evento === "S-2220") {
-      const { rows: [aso] } = await client.query("SELECT dados FROM asos WHERE id = $1", [ev.referencia_id])
-      const data = { ...base, ...retif, aso: aso.dados as AsoDados }
+      const data = { ...base, ...retif, aso: origem.dados as AsoDados }
       const errors = validateS2220(data)
       if (errors.length) throw new ValidationError(errors)
       built = buildS2220XML(data)
-    } else if (ev.tipo_evento === "S-2210") {
-      const { rows: [cat] } = await client.query("SELECT dados FROM cats WHERE id = $1", [ev.referencia_id])
-      const data = { ...base, ...retif, cat: cat.dados as CatDados }
+    } else if (ev.tipo_evento === "S-2221") {
+      const data = { ...base, ...retif, toxicologico: origem.dados as ToxicologicoDados }
+      const errors = validateS2221(data)
+      if (errors.length) throw new ValidationError(errors)
+      built = buildS2221XML(data)
+    } else {
+      const data = { ...base, ...retif, cat: origem.dados as CatDados }
       const errors = validateS2210(data)
       if (errors.length) throw new ValidationError(errors)
       built = buildS2210XML(data)
-    } else {
-      throw new HttpError(400, `Regeração não suportada para ${ev.tipo_evento}.`)
     }
     await client.query(
       "UPDATE esocial_eventos SET xml_envio = $1, id_evento = $2, status = 'pendente', mensagem_erro = NULL WHERE id = $3",

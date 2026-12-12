@@ -111,6 +111,22 @@ export function onlyDigits(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "")
 }
 
+/**
+ * CNPJ numérico ou alfanumérico (12 posições [A-Z0-9] + 2 dígitos verificadores).
+ * Cada caractere vale (código ASCII - 48) e os pesos 2..9 se repetem da direita para a esquerda.
+ */
+export function isValidCnpj(value: string): boolean {
+  const cnpj = cleanInscricao(value)
+  if (!/^[A-Z0-9]{12}\d{2}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false
+  const digit = (len: number) => {
+    let sum = 0
+    for (let i = 0; i < len; i++) sum += (cnpj.charCodeAt(len - 1 - i) - 48) * (2 + (i % 8))
+    const r = sum % 11
+    return r < 2 ? 0 : 11 - r
+  }
+  return digit(12) === Number(cnpj[12]) && digit(13) === Number(cnpj[13])
+}
+
 export function isValidCpf(value: string): boolean {
   const cpf = onlyDigits(value)
   if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false

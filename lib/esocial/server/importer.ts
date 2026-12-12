@@ -52,7 +52,7 @@ export interface ResultadoImportacao {
   exclusoesSemRecibo: number
   s2240JaEnviados: number
   estabelecimentos: number
-  /** Histórico de SST (S-2210, S-2220, S-2240) encontrado nos arquivos */
+  /** Histórico de SST (S-2210, S-2220, S-2221, S-2240) encontrado nos arquivos */
   sst: { tipo: string; novos: number; jaImportados: number }[]
   /** Eventos de SST de trabalhador sem cadastro (será criado com o CPF) */
   sstSemTrabalhador: number
@@ -180,7 +180,7 @@ export async function importarEsocial(params: {
   )
   const sstNovos = dados.sst.filter((e) => !e.id || !idsExistentes.has(e.id))
   const cpfsConhecidos = new Set([...porCpf.keys(), ...dados.trabalhadores.map((w) => w.cpf)])
-  const sstResumo = ["S-2240", "S-2220", "S-2210"].map((tipo) => {
+  const sstResumo = ["S-2240", "S-2220", "S-2221", "S-2210"].map((tipo) => {
     const todos = dados.sst.filter((e) => e.kind === tipo).length
     const novos = sstNovos.filter((e) => e.kind === tipo).length
     return { tipo, novos, jaImportados: todos - novos }

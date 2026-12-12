@@ -37,7 +37,7 @@ export default async function RelatoriosPage({
     de: sp.de || null,
     ate: sp.ate || null,
     origem: sp.origem === "todos" ? "todos" : "plataforma",
-    tipo: (["S-2240", "S-2220", "S-2210", "S-3000"].includes(sp.tipo ?? "") ? sp.tipo : "todos") as FiltrosRelatorio["tipo"],
+    tipo: (["S-2240", "S-2220", "S-2221", "S-2210", "S-3000"].includes(sp.tipo ?? "") ? sp.tipo : "todos") as FiltrosRelatorio["tipo"],
   }
   const r = await gerarRelatorio(empresaId, filtros)
   const periodo =
@@ -90,6 +90,7 @@ export default async function RelatoriosPage({
             <option value="todos">Todos</option>
             <option value="S-2240">S-2240 · Condições ambientais</option>
             <option value="S-2220">S-2220 · ASO</option>
+            <option value="S-2221">S-2221 · Toxicológico</option>
             <option value="S-2210">S-2210 · CAT</option>
             <option value="S-3000">S-3000 · Exclusões</option>
           </select>

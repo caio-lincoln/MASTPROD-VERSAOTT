@@ -37,6 +37,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
   const [tpExame, setTpExame] = useState("")
   const [dtAso, setDtAso] = useState("")
   const [resAso, setResAso] = useState("1")
+  const [dtProximo, setDtProximo] = useState("")
   const [exames, setExames] = useState<ExameForm[]>([novoExame()])
   const [medico, setMedico] = useState({ nmMed: "", nrCRM: "", ufCRM: "" })
   const [temResp, setTemResp] = useState(false)
@@ -73,7 +74,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
   const rascunhos = useRascunhos(
     "S-2220",
     isOpen,
-    { trabalhador: t.estado, tpExame, dtAso, resAso, exames, medico, temResp, resp },
+    { trabalhador: t.estado, tpExame, dtAso, resAso, dtProximo, exames, medico, temResp, resp },
     {
       vazio: !t.funcionarioId && !tpExame && !dtAso,
       resumo: t.funcionario ? `${t.funcionario.nome}${t.matricula ? ` · matrícula ${t.matricula}` : ""}` : "",
@@ -85,6 +86,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
     setTpExame("")
     setDtAso("")
     setResAso("1")
+    setDtProximo("")
     setExames([novoExame()])
     setErrors([])
   }
@@ -94,6 +96,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
     setTpExame(d.tpExame)
     setDtAso(d.dtAso)
     setResAso(d.resAso)
+    setDtProximo(d.dtProximo ?? "")
     setExames(d.exames?.length ? d.exames : [novoExame()])
     setMedico(d.medico)
     setTemResp(d.temResp)
@@ -137,6 +140,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
         indResult: x.indResult || null,
       })),
       medico: { nmMed: medico.nmMed.trim(), nrCRM: vazio(medico.nrCRM), ufCRM: medico.ufCRM || null },
+      dtProximoExame: dtProximo || null,
       respMonit: temResp
         ? { nmResp: resp.nmResp.trim(), cpfResp: vazio(resp.cpfResp)?.replace(/\D/g, "") ?? null, nrCRM: resp.nrCRM.trim(), ufCRM: resp.ufCRM }
         : null,
@@ -180,7 +184,7 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
           <TrabalhadorSection t={t} />
 
           <Section title="Atestado de saúde ocupacional (ASO)" description="Tipo do exame, data em que o ASO foi emitido e a conclusão do médico.">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Field label="Motivo do exame *">
                 <Choice value={tpExame} onChange={setTpExame} options={TIPOS_EXAME.map(([v, l]) => [v, `${v} - ${l}`] as const)} />
               </Field>
@@ -189,6 +193,9 @@ export default function EventS2220Modal({ isOpen, onClose, onCreated }: Props) {
               </Field>
               <Field label="Conclusão *">
                 <Choice value={resAso} onChange={setResAso} options={[["1", "Apto"], ["2", "Inapto"]]} />
+              </Field>
+              <Field label="Próximo exame">
+                <TextInput type="date" value={dtProximo} min={dtAso || undefined} onChange={(e) => setDtProximo(e.target.value)} />
               </Field>
             </div>
           </Section>

@@ -1,6 +1,6 @@
 "use client"
 
-import { MapPin, Wind, UserCheck, Stethoscope, FileText, AlertTriangle, ShieldCheck } from "lucide-react"
+import { MapPin, Wind, UserCheck, Stethoscope, FileText, AlertTriangle, ShieldCheck, FlaskConical } from "lucide-react"
 import { DetailGrid, DetailItem, DetailSection, DetailText, ModalNotice } from "@/components/ui/modal"
 import { itemDaTabela } from "@/lib/esocial/tabelas"
 import { TIPOS_EXAME } from "@/lib/esocial/events/S-2220"
@@ -205,6 +205,24 @@ function ConteudoS2220({ doc }: { doc: Document }) {
 }
 
 // ---------------------------------------------------------------------------
+// S-2221
+// ---------------------------------------------------------------------------
+
+function ConteudoS2221({ doc }: { doc: Document }) {
+  const cnpj = txt(doc, "cnpjLab")
+  return (
+    <DetailSection title="Exame toxicológico" icon={FlaskConical}>
+      <DetailGrid>
+        <DetailItem label="Data do exame" value={dataBR(txt(doc, "dtExame"))} mono />
+        <DetailItem label="Código do exame" value={txt(doc, "codSeqExame")} mono />
+        <DetailItem label="CNPJ do laboratório" value={cnpj ? cnpj.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, "$1.$2.$3/$4-$5") : null} mono />
+        <DetailItem label="Médico" value={`${txt(doc, "nmMed") ?? ""}${txt(doc, "nrCRM") ? ` · CRM ${txt(doc, "nrCRM")}/${txt(doc, "ufCRM") ?? ""}` : ""}` || null} />
+      </DetailGrid>
+    </DetailSection>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // S-2210
 // ---------------------------------------------------------------------------
 
@@ -244,6 +262,7 @@ export function ConteudoEvento({ tipo, xml }: { tipo: string; xml: string | null
   if (!doc) return null
   if (tipo === "S-2240") return <ConteudoS2240 doc={doc} />
   if (tipo === "S-2220") return <ConteudoS2220 doc={doc} />
+  if (tipo === "S-2221") return <ConteudoS2221 doc={doc} />
   if (tipo === "S-2210") return <ConteudoS2210 doc={doc} />
   if (tipo === "S-3000")
     return (

@@ -253,7 +253,7 @@ export default function EsocialImportModal({ isOpen, onClose, onImported }: Prop
                       .filter((s) => s.novos + s.jaImportados > 0)
                       .map((s) => (
                         <li key={s.tipo}>
-                          {s.tipo === "S-2240" ? "S-2240 (condições ambientais)" : s.tipo === "S-2220" ? "S-2220 (ASO)" : "S-2210 (CAT)"}:{" "}
+                          {({ "S-2240": "S-2240 (condições ambientais)", "S-2220": "S-2220 (ASO)", "S-2221": "S-2221 (toxicológico)" } as Record<string, string>)[s.tipo] ?? "S-2210 (CAT)"}:{" "}
                           <strong>{s.novos}</strong> novo(s){s.jaImportados > 0 && `, ${s.jaImportados} já importado(s)`}
                         </li>
                       ))}

@@ -13,7 +13,7 @@ export interface FiltrosRelatorio {
   ate?: string | null
   /** "plataforma" = gerados aqui; "todos" = inclui o histórico importado do eSocial */
   origem: "plataforma" | "todos"
-  tipo: "todos" | "S-2240" | "S-2220" | "S-2210" | "S-3000"
+  tipo: "todos" | "S-2240" | "S-2220" | "S-2221" | "S-2210" | "S-3000"
 }
 
 export interface LinhaRelatorio {

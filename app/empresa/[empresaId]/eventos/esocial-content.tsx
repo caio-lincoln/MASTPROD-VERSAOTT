@@ -41,6 +41,7 @@ import { DashboardHeader, StatusBadge } from "@/components/visual-components"
 import EventS2240Modal from "@/components/event-s2240-modal"
 import S2240BatchModal from "@/components/s2240-batch-modal"
 import EventS2220Modal from "@/components/event-s2220-modal"
+import EventS2221Modal from "@/components/event-s2221-modal"
 import EventS2210Modal from "@/components/event-s2210-modal"
 import { db } from "@/lib/data-client"
 import { transmitEvent, consultEvent, regenerateEventXml } from "@/lib/esocial/transmission/gateway"
@@ -119,6 +120,7 @@ function resumo(e: EventoRow): string {
     return `Condição desde ${ini ?? "—"} · ${semAgente ? "sem agente nocivo" : `${agentes.length} agente(s)`}`
   }
   if (e.tipo_evento === "S-2220") return `ASO de ${dataBR(tag(x, "dtAso")) ?? "—"}`
+  if (e.tipo_evento === "S-2221") return `Toxicológico de ${dataBR(tag(x, "dtExame")) ?? "—"}`
   if (e.tipo_evento === "S-2210") return `Acidente em ${dataBR(tag(x, "dtAcid")) ?? "—"}`
   if (e.tipo_evento === "S-3000") return `Exclui o ${tag(x, "tpEvento") ?? "evento"} de recibo ${tag(x, "nrRecEvt") ?? "—"}`
   return e.tipo_evento
@@ -128,6 +130,7 @@ const NOMES_EVENTO: Record<string, string> = {
   "S-3000": "Exclusão de evento",
   "S-2240": "Condições ambientais",
   "S-2220": "Saúde do trabalhador (ASO)",
+  "S-2221": "Exame toxicológico (motorista)",
   "S-2210": "Acidente de trabalho (CAT)",
 }
 
@@ -151,7 +154,7 @@ export default function ESocialContent({ environment }: { environment: "producti
   const [pagina, setPagina] = useState(1)
   const [selecionados, setSelecionados] = useState<string[]>([])
 
-  const [novo, setNovo] = useState<"S-2240" | "S-2220" | "S-2210" | "lote" | null>(null)
+  const [novo, setNovo] = useState<"S-2240" | "S-2220" | "S-2221" | "S-2210" | "lote" | null>(null)
   const [detalhe, setDetalhe] = useState<EventoRow | null>(null)
   const [excluir, setExcluir] = useState<EventoRow | null>(null)
   const [excluirEsocial, setExcluirEsocial] = useState<EventoRow | null>(null)
@@ -365,7 +368,7 @@ export default function ESocialContent({ environment }: { environment: "producti
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
-            {(["S-2240", "S-2220", "S-2210"] as const).map((t) => (
+            {(["S-2240", "S-2220", "S-2221", "S-2210"] as const).map((t) => (
               <DropdownMenuItem key={t} onClick={() => setNovo(t)} className="flex flex-col items-start gap-0 py-2">
                 <span className="font-medium">{t}</span>
                 <span className="text-xs text-muted-foreground">{NOMES_EVENTO[t]}</span>
@@ -656,6 +659,7 @@ export default function ESocialContent({ environment }: { environment: "producti
         />
       )}
       {novo === "S-2220" && <EventS2220Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
+      {novo === "S-2221" && <EventS2221Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
       {novo === "S-2210" && <EventS2210Modal isOpen onClose={() => setNovo(null)} onCreated={carregar} />}
       {novo === "lote" && (
         <S2240BatchModal
@@ -784,7 +788,7 @@ function Acoes({
   onRetificar: (e: EventoRow) => void
 }) {
   // Aceito pelo eSocial e ainda vigente: pode ser retificado ou excluído (S-3000)
-  const vigente = e.status === "processado" && !!e.recibo && ["S-2210", "S-2220", "S-2240"].includes(e.tipo_evento)
+  const vigente = e.status === "processado" && !!e.recibo && ["S-2210", "S-2220", "S-2221", "S-2240"].includes(e.tipo_evento)
   const g = grupoDe(e)
   return (
     <div className="flex items-center justify-end gap-1">

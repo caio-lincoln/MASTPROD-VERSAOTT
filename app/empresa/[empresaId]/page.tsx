@@ -1,7 +1,9 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Users, FileClock, Send, AlertCircle, KeyRound, Download, Layers, CheckCircle2, MapPinned, FileText } from "lucide-react"
+import { Users, FileClock, Send, AlertCircle, KeyRound, Download, Layers, CheckCircle2, MapPinned, FileText, CalendarClock, Stethoscope, FlaskConical, GraduationCap, HardHat, PackageMinus } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 import { painelEmpresas } from "@/lib/server/painel"
+import { alertasEmpresa, DIAS_ATENCAO, type ItemAlerta } from "@/lib/server/alertas"
 import { KpiCard, DashboardHeader } from "@/components/visual-components"
 import { cn } from "@/lib/utils"
 
@@ -14,7 +16,7 @@ const num = (n: number) => n.toLocaleString("pt-BR")
 /** Visão geral de uma empresa (o acesso já foi conferido no layout). */
 export default async function EmpresaPage({ params }: { params: Promise<{ empresaId: string }> }) {
   const { empresaId } = await params
-  const [e] = await painelEmpresas([empresaId])
+  const [[e], alertas] = await Promise.all([painelEmpresas([empresaId]), alertasEmpresa(empresaId)])
   if (!e) notFound()
   const base = `/empresa/${empresaId}`
 
@@ -71,6 +73,8 @@ export default async function EmpresaPage({ params }: { params: Promise<{ empres
         <KpiCard title="Prontos para enviar" value={num(e.prontos)} icon={Send} description={`${num(e.aguardando)} aguardando · ${num(e.processados)} processado(s)`} />
         <KpiCard title="Com erro" value={num(e.com_erro)} icon={AlertCircle} description="Recusados pelo eSocial" />
       </div>
+
+      <Vencimentos base={base} {...alertas} />
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <section className="xl:col-span-2 bg-card border border-border rounded-xl shadow-card">
@@ -141,5 +145,89 @@ export default async function EmpresaPage({ params }: { params: Promise<{ empres
         </section>
       </div>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Vencimentos
+// ---------------------------------------------------------------------------
+
+const CATEGORIAS: { id: ItemAlerta["categoria"]; titulo: string; icon: LucideIcon; sub: string }[] = [
+  { id: "aso", titulo: "ASO (NR-7)", icon: Stethoscope, sub: "eventos" },
+  { id: "toxicologico", titulo: "Exame toxicológico", icon: FlaskConical, sub: "eventos" },
+  { id: "treinamento", titulo: "Treinamentos", icon: GraduationCap, sub: "treinamentos" },
+  { id: "epi_ca", titulo: "CA de EPI", icon: HardHat, sub: "epis" },
+  { id: "epi_estoque", titulo: "Estoque de EPI", icon: PackageMinus, sub: "epis" },
+]
+
+const POR_CATEGORIA = 5
+// Datas puras (AAAA-MM-DD): formata sem passar por Date, que deslocaria um dia no fuso do Brasil
+const dataBR = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—")
+
+const ROTULO: Record<ItemAlerta["situacao"], { texto: (i: ItemAlerta) => string; classe: string }> = {
+  vencido: { texto: (i) => `Venceu em ${dataBR(i.vence_em)}`, classe: "bg-destructive/10 text-destructive" },
+  atencao: { texto: (i) => (i.vence_em ? `Vence em ${dataBR(i.vence_em)}` : "Repor"), classe: "bg-warning/10 text-warning" },
+  sem_registro: { texto: () => "Sem registro", classe: "bg-muted text-muted-foreground" },
+}
+
+function Vencimentos({ base, itens, vencidos, atencao, semRegistro }: { base: string } & Awaited<ReturnType<typeof alertasEmpresa>>) {
+  const grupos = CATEGORIAS.map((c) => ({ ...c, itens: itens.filter((i) => i.categoria === c.id) })).filter((g) => g.itens.length)
+  return (
+    <section className="bg-card border border-border rounded-xl shadow-card">
+      <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+            <CalendarClock className="w-4 h-4 text-muted-foreground" /> Vencimentos
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            ASO, exame toxicológico, treinamentos e EPIs vencidos ou que vencem nos próximos {DIAS_ATENCAO} dias
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs font-medium">
+          <span className={cn("rounded-full px-2.5 py-1", ROTULO.vencido.classe)}>{num(vencidos)} vencido(s)</span>
+          <span className={cn("rounded-full px-2.5 py-1", ROTULO.atencao.classe)}>{num(atencao)} em {DIAS_ATENCAO} dias</span>
+          {semRegistro > 0 && <span className={cn("rounded-full px-2.5 py-1", ROTULO.sem_registro.classe)}>{num(semRegistro)} sem ASO</span>}
+        </div>
+      </div>
+      {grupos.length === 0 ? (
+        <p className="px-6 py-5 text-sm text-muted-foreground flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-success" /> Nada vencido nem vencendo nos próximos {DIAS_ATENCAO} dias.
+        </p>
+      ) : (
+        <div className="p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {grupos.map((g) => {
+            const Icon = g.icon
+            const resto = g.itens.length - POR_CATEGORIA
+            return (
+              <div key={g.id} className="rounded-lg border border-border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-foreground flex items-center gap-2">
+                    <Icon className="w-4 h-4 text-muted-foreground" /> {g.titulo}
+                  </p>
+                  <span className="text-xs text-muted-foreground">{num(g.itens.length)}</span>
+                </div>
+                <ul className="mt-2 divide-y divide-border">
+                  {g.itens.slice(0, POR_CATEGORIA).map((i, idx) => {
+                    const r = ROTULO[i.situacao]
+                    return (
+                      <li key={idx} className="py-1.5 flex items-start justify-between gap-3">
+                        <span className="min-w-0">
+                          <span className="block text-sm text-foreground truncate">{i.titulo}</span>
+                          <span className="block text-xs text-muted-foreground truncate">{i.detalhe}</span>
+                        </span>
+                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", r.classe)}>{r.texto(i)}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <Link href={`${base}/${g.sub}`} className="mt-1 inline-block text-xs font-medium text-brand-strong hover:underline">
+                  {resto > 0 ? `Ver mais ${num(resto)}` : "Abrir"}
+                </Link>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }

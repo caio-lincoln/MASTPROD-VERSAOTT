@@ -1,7 +1,7 @@
 import { HttpError, assertCompanyAccess, errorResponse, requireUser } from "@/lib/server/access"
 import { createS1000Event } from "@/lib/esocial/events/S-1000"
 import { ValidationError, createS2240Event, type S2240Input } from "@/lib/esocial/server/s2240"
-import { createS2210Event, createS2220Event } from "@/lib/esocial/server/sst-events"
+import { createS2210Event, createS2220Event, createS2221Event } from "@/lib/esocial/server/sst-events"
 import { eventoAlvo } from "@/lib/esocial/server/exclusao"
 
 export const runtime = "nodejs"
@@ -9,7 +9,7 @@ export const runtime = "nodejs"
 /**
  * Cria um evento eSocial (XML gerado e validado no servidor, status "pendente").
  * Body: { tipo: "S-1000", empresaId } | { tipo: "S-2240", ...S2240Input }
- *     | { tipo: "S-2220" | "S-2210", empresaId, funcionarioId, matricula?, dados }
+ *     | { tipo: "S-2220" | "S-2221" | "S-2210", empresaId, funcionarioId, matricula?, dados }
  */
 export async function POST(req: Request) {
   try {
@@ -40,10 +40,10 @@ export async function POST(req: Request) {
       return Response.json({ success: true, eventId: result.evento.id, idEvento: result.evento.id_evento, xml: result.xml })
     }
 
-    if (body.tipo === "S-2220" || body.tipo === "S-2210") {
+    if (body.tipo === "S-2220" || body.tipo === "S-2221" || body.tipo === "S-2210") {
       const input = body as any
-      const result =
-        body.tipo === "S-2220" ? await createS2220Event(user.id, input) : await createS2210Event(user.id, input)
+      const criar = { "S-2220": createS2220Event, "S-2221": createS2221Event, "S-2210": createS2210Event }[body.tipo]
+      const result = await criar(user.id, input)
       return Response.json({ success: true, eventId: result.evento.id, idEvento: result.evento.id_evento, xml: result.xml })
     }
 

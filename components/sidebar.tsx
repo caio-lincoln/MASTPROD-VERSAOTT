@@ -58,7 +58,7 @@ const SECOES_EMPRESA: { grupo: string; itens: { sub: string; label: string; icon
   {
     grupo: "eSocial",
     itens: [
-      { sub: "eventos", label: "Eventos SST", icon: FileText, description: "S-2210, S-2220 e S-2240" },
+      { sub: "eventos", label: "Eventos SST", icon: FileText, description: "S-2210, S-2220, S-2221 e S-2240" },
       { sub: "relatorios", label: "Relatórios", icon: FileBarChart, description: "Resultado dos envios, agentes e responsáveis" },
     ],
   },

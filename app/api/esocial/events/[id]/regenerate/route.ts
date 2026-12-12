@@ -26,7 +26,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
       await regenerateS2240Xml(id)
       return Response.json({ success: true })
     }
-    if (ev.tipo_evento === "S-2220" || ev.tipo_evento === "S-2210") {
+    if (["S-2220", "S-2221", "S-2210"].includes(ev.tipo_evento)) {
       await regenerateSstXml(id)
       return Response.json({ success: true })
     }

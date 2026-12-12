@@ -1,12 +1,12 @@
 import "server-only"
 import type { PoolClient } from "pg"
 import { text, type ParsedEvent } from "../import/parser"
-import { asoDe, catDe, exposicaoDe, vinculoDe } from "../import/sst-mappers"
+import { asoDe, catDe, exposicaoDe, toxicologicoDe, vinculoDe } from "../import/sst-mappers"
 
 const onlyDigits = (v: string | null | undefined) => String(v ?? "").replace(/\D/g, "")
 
 /**
- * Grava o histórico de SST baixado do eSocial (S-2240, S-2220, S-2210) com o recibo original,
+ * Grava o histórico de SST baixado do eSocial (S-2240, S-2220, S-2221, S-2210) com o recibo original,
  * para consulta e para futuras retificações. Chamado dentro da transação da importação.
  */
 export async function importarHistoricoSst(client: PoolClient, empresaId: string, eventos: ParsedEvent[], userId: string) {
@@ -53,6 +53,17 @@ export async function importarHistoricoSst(client: PoolClient, empresaId: string
         [empresaId, funcId, aso.tpExameOcup, aso.dtAso, aso.resAso, aso.medico.nmMed || null, JSON.stringify(aso), userId, vinculo.matricula]
       )
       await registrarEvento(e, "S-2220", funcId, r.id)
+      continue
+    }
+
+    if (e.kind === "S-2221") {
+      const t = toxicologicoDe(e.node)
+      const { rows: [r] } = await client.query(
+        `INSERT INTO toxicologicos (empresa_id, funcionario_id, matricula, dt_exame, cnpj_lab, cod_seq_exame, medico_nome, dados, origem, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'esocial', $9) RETURNING id`,
+        [empresaId, funcId, vinculo.matricula, t.dtExame, t.cnpjLab, t.codSeqExame, t.nmMed || null, JSON.stringify(t), userId]
+      )
+      await registrarEvento(e, "S-2221", funcId, r.id)
       continue
     }
 

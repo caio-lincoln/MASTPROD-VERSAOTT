@@ -20,6 +20,8 @@ export interface AsoDados {
   }[]
   medico: { nmMed: string; nrCRM?: string | null; ufCRM?: string | null }
   respMonit?: { cpfResp?: string | null; nmResp: string; nrCRM: string; ufCRM: string } | null
+  /** Próximo exame previsto pelo PCMSO. Não vai para o XML: só alimenta os alertas. */
+  dtProximoExame?: string | null
 }
 
 export interface S2220Data extends EventoSstBase {
@@ -45,6 +47,9 @@ export function validateS2220(d: S2220Data): string[] {
   if (!TIPOS_EXAME.some(([v]) => v === a.tpExameOcup)) e.push("Informe o tipo do exame ocupacional.")
   if (!DATE.test(a.dtAso || "")) e.push("Data do ASO inválida.")
   if (a.resAso !== "1" && a.resAso !== "2") e.push("Informe o resultado do ASO (apto ou inapto).")
+  if (a.dtProximoExame && (!DATE.test(a.dtProximoExame) || (DATE.test(a.dtAso || "") && a.dtProximoExame <= a.dtAso))) {
+    e.push("A data do próximo exame deve ser posterior à data do ASO.")
+  }
 
   if (!a.exames.length) e.push("Informe ao menos um exame/procedimento realizado.")
   if (a.exames.length > 99) e.push("No máximo 99 exames por ASO.")

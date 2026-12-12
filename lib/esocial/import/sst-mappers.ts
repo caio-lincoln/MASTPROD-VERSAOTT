@@ -1,6 +1,7 @@
 import { arr, text } from "./parser"
 import type { AsoDados } from "../events/S-2220"
 import type { CatDados } from "../events/S-2210"
+import type { ToxicologicoDados } from "../events/S-2221"
 
 /**
  * Converte os eventos de SST baixados do eSocial (nó XML já lido) para o mesmo
@@ -44,6 +45,18 @@ export function asoDe(node: any): AsoDados {
     respMonit: resp
       ? { cpfResp: opt(resp.cpfResp), nmResp: text(resp.nmResp), nrCRM: text(resp.nrCRM), ufCRM: text(resp.ufCRM) }
       : null,
+  }
+}
+
+export function toxicologicoDe(node: any): ToxicologicoDados {
+  const t = node?.toxicologico ?? {}
+  return {
+    dtExame: text(t.dtExame),
+    cnpjLab: insc(t.cnpjLab),
+    codSeqExame: text(t.codSeqExame).toUpperCase(),
+    nmMed: text(t.nmMed),
+    nrCRM: opt(t.nrCRM),
+    ufCRM: opt(t.ufCRM),
   }
 }
 

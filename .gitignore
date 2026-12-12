@@ -29,3 +29,6 @@ next-env.d.ts
 # banco PostgreSQL local
 /.localdb
 !.env.example
+
+# credenciais locais (nunca versionar)
+/credencial/

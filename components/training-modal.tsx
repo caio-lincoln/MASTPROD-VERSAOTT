@@ -27,6 +27,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
     duration: "",
     instructor: "",
     date: "",
+    validade: "",
     description: "",
     companyId: "",
   })
@@ -76,6 +77,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
           descricao: formData.description,
           status: "agendado",
           data_inicio: formData.date,
+          validade: formData.validade || null,
           empresa_id: formData.companyId,
           funcionario_id: empId,
           tipo_acao: "novo",
@@ -163,6 +165,21 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     required
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="validade" className="text-muted-foreground">
+                  Certificado válido até
+                </Label>
+                <Input
+                  id="validade"
+                  type="date"
+                  value={formData.validade}
+                  min={formData.date || undefined}
+                  onChange={(e) => setFormData({ ...formData, validade: e.target.value })}
+                  className="bg-card border-border text-foreground md:max-w-[calc(50%-0.5rem)]"
+                />
+                <p className="text-xs text-muted-foreground">Opcional. Com a validade, o sistema avisa quando a reciclagem estiver perto de vencer.</p>
               </div>
 
               <div className="space-y-2">

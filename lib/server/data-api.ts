@@ -58,6 +58,7 @@ const TABLES: Record<string, TableConfig> = {
   asos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
   funcionario_vinculos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
   cats: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
+  toxicologicos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
   esocial_importacoes: { scope: { kind: "column", column: "empresa_id" }, readOnly: true },
 }
 

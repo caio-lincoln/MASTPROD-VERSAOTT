@@ -53,7 +53,7 @@ export function createS2240Event(payload: Record<string, unknown>) {
 }
 
 export function createSstEvent(
-  tipo: "S-2220" | "S-2210",
+  tipo: "S-2220" | "S-2221" | "S-2210",
   payload: { empresaId: string; funcionarioId: string; matricula?: string | null; dados: unknown }
 ) {
   return postJson<{ success: boolean; eventId: string; idEvento: string; xml: string }>("/api/esocial/events", {

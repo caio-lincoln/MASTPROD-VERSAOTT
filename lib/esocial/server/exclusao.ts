@@ -6,7 +6,7 @@ import { buildS3000XML, validateS3000 } from "../events/S-3000"
 import { ValidationError } from "./s2240"
 
 /** Tipos de SST que podem ser excluídos ou retificados pela plataforma. */
-export const TIPOS_SST = ["S-2210", "S-2220", "S-2240"]
+export const TIPOS_SST = ["S-2210", "S-2220", "S-2221", "S-2240"]
 
 /**
  * Evento que pode receber exclusão ou retificação: aceito pelo eSocial (com recibo),
