@@ -1,601 +1,345 @@
-"use client"
-
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion"
-import { 
-  Shield, 
-  HardHat, 
-  FileText, 
-  Activity, 
-  Users, 
-  CheckCircle2, 
-  Menu, 
-  X, 
-  ArrowRight,
-  Phone,
-  Mail,
-  MapPin,
-  Instagram,
-  Linkedin,
-  Factory,
-  Briefcase
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { BrandLogo } from "@/components/brand-logo"
+import { IBM_Plex_Sans, Source_Serif_4 } from "next/font/google"
+import { SiteHeader } from "@/components/site/site-header"
+import { RiskMap } from "@/components/site/risk-map"
+import { EMAIL, INSTAGRAM, TELEFONE, WHATSAPP_URL } from "@/components/site/contato"
+import "@/components/site/site.css"
+
+const serif = Source_Serif_4({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-serif-site", display: "swap" })
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex", display: "swap" })
+
+const SERVICOS = [
+  {
+    grupo: "Programas e laudos",
+    itens: [
+      {
+        nome: "PGR e gerenciamento de riscos",
+        texto: "Inventário de riscos por setor e função, com plano de ação que diz o que corrigir primeiro e quem responde por isso.",
+      },
+      {
+        nome: "PCMSO",
+        texto: "Exames ocupacionais definidos a partir dos riscos reais do PGR, com o controle de periodicidade de cada trabalhador.",
+      },
+      {
+        nome: "LTCAT",
+        texto: "Laudo para aposentadoria especial, com as medições e os agentes nocivos que alimentam o S-2240.",
+      },
+      {
+        nome: "Laudos de insalubridade e periculosidade",
+        texto: "Avaliação quantitativa e qualitativa conforme NR-15 e NR-16, para pagar o adicional certo e sustentar a decisão.",
+      },
+    ],
+  },
+  {
+    grupo: "Perícias",
+    itens: [
+      {
+        nome: "Assistência técnica em perícias trabalhistas",
+        texto: "Elaboração de quesitos, acompanhamento da diligência e parecer técnico fundamentado para a sua defesa.",
+      },
+    ],
+  },
+  {
+    grupo: "Prevenção",
+    itens: [
+      {
+        nome: "Investigação de acidentes",
+        texto: "Análise de causa raiz depois de um acidente ou quase acidente, com medidas para que não se repita.",
+      },
+      {
+        nome: "Treinamentos de NRs",
+        texto: "Capacitação de trabalhadores, CIPA e lideranças, com certificado e registro para fiscalização.",
+      },
+    ],
+  },
+]
+
+const ETAPAS = [
+  {
+    titulo: "Visita técnica",
+    texto: "Um engenheiro percorre cada setor, conversa com quem executa o trabalho e levanta as funções e os processos.",
+  },
+  {
+    titulo: "Avaliação e medições",
+    texto: "Ruído, calor, agentes químicos e ergonomia são avaliados com equipamento calibrado quando a norma exige.",
+  },
+  {
+    titulo: "Documentos assinados",
+    texto: "PGR, PCMSO, LTCAT ou laudo entregues com ART e um plano de ação com prazos e responsáveis.",
+  },
+  {
+    titulo: "Acompanhamento e eSocial",
+    texto: "Os eventos de SST são enviados ao eSocial e os documentos são revisados quando a operação muda.",
+  },
+]
+
+const EVENTOS = [
+  { codigo: "S-2210", nome: "Comunicação de acidente de trabalho", texto: "A CAT enviada no prazo, com os dados do acidente e do atendimento." },
+  { codigo: "S-2220", nome: "Monitoramento da saúde do trabalhador", texto: "Cada ASO admissional, periódico e demissional registrado." },
+  { codigo: "S-2240", nome: "Condições ambientais do trabalho", texto: "Os agentes nocivos de cada função, iguais aos do LTCAT e do PGR." },
+]
 
 export default function LandingPage() {
-  const [isScrolled, setIsScrolled] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { scrollY } = useScroll()
-  
-  // Parallax effect for hero
-  const y1 = useTransform(scrollY, [0, 500], [0, 200])
-  const opacity = useTransform(scrollY, [0, 300], [1, 0])
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50)
-    }
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
-
-  const scrollToSection = (id: string) => {
-    setMobileMenuOpen(false)
-    const element = document.getElementById(id)
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" })
-    }
-  }
-
-  const fadeIn = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
-  }
-
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2
-      }
-    }
-  }
-
   return (
-    <div className="min-h-screen font-sans bg-white text-slate-900 overflow-x-hidden selection:bg-primary selection:text-white">
-      {/* Header - Codepacce Style Refactor */}
-      <header className="fixed top-6 left-0 right-0 z-50 flex justify-center px-4">
-        <div 
-          className={`
-            w-full max-w-5xl rounded-full px-5 py-2 
-            backdrop-blur-md border border-white/5 shadow-2xl 
-            flex items-center justify-between transition-all duration-300
-            ${isScrolled ? "bg-slate-900/90 shadow-slate-900/20" : "bg-slate-900/90"}
-          `}
-        >
-          <Link href="/" className="flex items-center gap-2 group shrink-0">
-            <Image 
-              src="/logo/LogoBrancaCurta.PNG" 
-              alt="MASTPROD" 
-              width={120} 
-              height={32}
-              className="h-7 w-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity"
-            />
-          </Link>
+    <div className={`site ${serif.variable} ${plex.variable} bg-white text-[var(--site-ink)] [font-family:var(--font-plex)]`}>
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-white focus:px-4 focus:py-2"
+      >
+        Ir para o conteúdo
+      </a>
+      <SiteHeader />
 
-          {/* Desktop Menu - Centered */}
-          <nav className="hidden md:flex items-center gap-6 absolute left-1/2 -translate-x-1/2">
-            {["Início", "Sobre", "Atuação", "Diferenciais"].map((item, index) => {
-              const ids = ["hero", "sobre", "atuacao", "diferenciais"]
-              return (
-                <button 
-                  key={item}
-                  onClick={() => scrollToSection(ids[index])}
-                  className="text-sm font-medium text-slate-300 hover:text-white transition-colors tracking-wide"
+      <main id="conteudo">
+        {/* Topo */}
+        <section className="bg-[var(--site-ink)] text-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-16 md:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-28 lg:pt-24">
+            <div>
+              <h1 className="[font-family:var(--font-serif-site)] text-[2.6rem] font-semibold leading-[1.08] tracking-[-0.01em] sm:text-5xl lg:text-[3.6rem]">
+                Engenharia de segurança para quem não pode parar de produzir.
+              </h1>
+              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-[var(--site-mist)]">
+                Programas, laudos, perícias e os eventos de SST do eSocial, feitos por engenheiros que vão até a sua
+                operação. Atendemos empresas e órgãos públicos em todo o estado de Sergipe.
+              </p>
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md bg-[var(--site-orange)] px-6 py-3.5 text-center font-semibold text-[var(--site-ink)] hover:bg-[#ff7d38] transition-colors"
                 >
-                  {item}
-                </button>
-              )
-            })}
-          </nav>
+                  Falar no WhatsApp
+                </a>
+                <a
+                  href="#servicos"
+                  className="rounded-md border border-white/25 px-6 py-3.5 text-center font-medium text-white hover:border-white/60 transition-colors"
+                >
+                  Ver os serviços
+                </a>
+              </div>
+            </div>
 
-          {/* Right Side - CTA & Mobile Toggle */}
-          <div className="flex items-center gap-4 shrink-0">
-            <Link href="/login" className="hidden md:block">
-               <button className="text-sm font-medium text-slate-300 hover:text-white transition-colors">
-                 Login
-               </button>
-            </Link>
-            
-            <Button 
-              onClick={() => scrollToSection("contato")}
-              className="bg-[#FD671A] hover:bg-[#E85C14] text-white rounded-full px-5 h-9 text-sm font-bold shadow-lg shadow-orange-900/20 hidden md:flex"
-            >
-              Contato <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-
-            {/* Mobile Menu Toggle */}
-            <button 
-              className="md:hidden p-2 text-white/80 hover:text-white transition-colors"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? <X /> : <Menu />}
-            </button>
+            <div className="rounded-xl bg-[var(--site-ink-2)] p-5 ring-1 ring-white/10 sm:p-7">
+              <p className="mb-4 text-[13px] text-[var(--site-mist)]">
+                Mapa de riscos (NR-5) de uma indústria fictícia
+              </p>
+              <RiskMap />
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Mobile Menu Overlay - Floating Dropdown */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div 
-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              transition={{ duration: 0.2 }}
-              className="absolute top-[calc(100%+0.5rem)] left-4 right-4 max-w-6xl mx-auto bg-slate-900/90 border border-white/10 rounded-2xl p-6 shadow-2xl flex flex-col gap-2 overflow-hidden z-50 backdrop-blur-md"
-            >
-              {["Início", "Sobre", "Atuação", "Diferenciais", "Contato"].map((item, index) => {
-                 const ids = ["hero", "sobre", "atuacao", "diferenciais", "contato"]
-                 return (
-                  <button 
-                    key={item}
-                    onClick={() => scrollToSection(ids[index])}
-                    className="text-left text-slate-300 hover:text-white hover:bg-white/5 font-medium py-3 px-4 rounded-xl transition-all"
-                  >
-                    {item}
-                  </button>
-                 )
-              })}
-              <div className="h-px bg-white/5 my-2"></div>
-              <Link href="/login">
-                <Button className="w-full bg-[#FD671A] hover:bg-[#E85C14] text-white rounded-xl h-12 font-bold">
-                  Área do Cliente
-                </Button>
-              </Link>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
-
-      {/* Hero Section */}
-      <section id="hero" className="relative min-h-screen flex items-center pt-20 overflow-hidden bg-slate-900">
-        {/* Video Background */}
-        <div className="absolute inset-0 z-0">
-          <video 
-            autoPlay 
-            loop 
-            muted 
-            playsInline 
-            className="w-full h-full object-cover"
-          >
-            <source src="/logo/bg-banner-nano.mp4" type="video/mp4" />
-          </video>
-        </div>
-        
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-slate-900/90 to-slate-900 z-0"></div>
-
-        <div className="container mx-auto px-4 md:px-6 relative z-10 grid md:grid-cols-2 gap-12 items-center">
-          <motion.div 
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="space-y-8"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold uppercase tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              Excelência em Engenharia de Segurança
+        {/* Fatos */}
+        <section aria-label="Sobre a MASTPROD" className="border-b border-[var(--site-line)] bg-[var(--site-paper)]">
+          <dl className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-3 md:px-8">
+            <div>
+              <dt className="text-sm text-[var(--site-steel)]">Responsável técnico</dt>
+              <dd className="mt-1 text-lg font-medium">Eng. Ronaldo Bezerra</dd>
             </div>
-            
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight">
-              Segurança do Trabalho e Produção <span className="text-primary">caminhando juntas</span>.
-            </h1>
-            
-            <p className="text-lg text-slate-300 leading-relaxed max-w-xl">
-              Perícias técnicas, consultoria e soluções em SST para empresas que valorizam vidas, eficiência e responsabilidade operacional.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button 
-                onClick={() => scrollToSection("contato")}
-                size="lg" 
-                className="bg-primary hover:bg-[#E85C14] text-white rounded-full px-8 h-12 text-base shadow-lg shadow-black/20"
-              >
-                Falar com um especialista
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-              <Button 
-                onClick={() => scrollToSection("sobre")}
-                size="lg" 
-                variant="outline" 
-                className="border-slate-600 text-white hover:bg-white/10 hover:text-white hover:border-white rounded-full px-8 h-12 text-base bg-transparent"
-              >
-                Conheça a Mastprod
-              </Button>
+            <div>
+              <dt className="text-sm text-[var(--site-steel)]">Atendimento</dt>
+              <dd className="mt-1 text-lg font-medium">Sede em Aracaju, visitas em todo Sergipe</dd>
             </div>
-          </motion.div>
-
-          <motion.div 
-            style={{ y: y1, opacity }}
-            className="hidden md:flex justify-center relative"
-          >
-            <div className="relative w-full max-w-md aspect-square rounded-2xl overflow-hidden shadow-2xl border border-slate-700 bg-slate-800/50 backdrop-blur-sm p-1">
-              {/* Abstract Representation of Safety/Engineering */}
-              <div className="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-900">
-                <div className="absolute inset-0 opacity-80 flex items-center justify-center">
-                  <Image 
-                    src="/images/hero-safety-compliance.jpg" 
-                    alt="Engenheiro de Segurança em Inspeção" 
-                    fill 
-                    className="object-cover opacity-60 mix-blend-overlay"
-                  />
-                </div>
-                <div className="absolute bottom-0 left-0 right-0 p-8 bg-gradient-to-t from-slate-900 to-transparent">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="bg-primary p-3 rounded-lg">
-                      <CheckCircle2 className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-white font-semibold">Conformidade Legal</p>
-                      <p className="text-slate-400 text-sm">Normas Regulamentadoras</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="bg-emerald-600 p-3 rounded-lg">
-                      <Activity className="w-6 h-6 text-white" />
-                    </div>
-                    <div>
-                      <p className="text-white font-semibold">Saúde Ocupacional</p>
-                      <p className="text-slate-400 text-sm">Prevenção e Gestão</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div>
+              <dt className="text-sm text-[var(--site-steel)]">eSocial</dt>
+              <dd className="mt-1 text-lg font-medium">Plataforma própria para os eventos de SST</dd>
             </div>
-          </motion.div>
-        </div>
-      </section>
+          </dl>
+        </section>
 
-      {/* Sobre a Mastprod */}
-      <section id="sobre" className="py-24 bg-white relative">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeIn}
-              className="relative"
-            >
-              <div className="absolute -top-10 -left-10 w-24 h-24 bg-primary/10 rounded-full z-0"></div>
-              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6 relative z-10">
-                Preservando a vida e a saúde dos trabalhadores sem abrir mão da <span className="text-primary">produtividade</span>.
-              </h2>
-              <div className="space-y-4 text-slate-600 leading-relaxed text-lg">
-                <p>
-                  A <strong>MASTPROD SST & PRODUÇÃO</strong> é uma empresa de engenharia e consultoria especializada, focada em entregar soluções técnicas robustas que integram segurança do trabalho e eficiência operacional.
-                </p>
-                <p>
-                  Não atuamos apenas com "papelada". Nossa abordagem é estratégica e técnica, baseada em engenharia e normas vigentes, garantindo que sua empresa esteja não apenas em conformidade legal, mas operando de forma mais segura e eficiente.
-                </p>
-                <p>
-                  Entendemos que a segurança não deve ser um entrave, mas sim um pilar de sustentação para o crescimento sustentável do seu negócio.
-                </p>
+        {/* Serviços */}
+        <section id="servicos" className="scroll-mt-16 bg-white">
+          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:px-8 lg:grid-cols-[1fr_2fr] lg:py-28">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 className="[font-family:var(--font-serif-site)] text-4xl font-semibold leading-tight">O que fazemos</h2>
+              <p className="mt-4 max-w-sm leading-relaxed text-[var(--site-steel)]">
+                Segurança do trabalho tratada como parte do processo produtivo: cada documento parte do que acontece no
+                chão da fábrica e vira ação, não papel arquivado.
+              </p>
+            </div>
 
-                <div className="pt-6">
-                  <Link href="/ver-solucao">
-                    <Button 
-                      className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all duration-300 transform hover:-translate-y-1 rounded-full px-8 py-6 text-lg font-semibold group"
-                    >
-                      Ver uma solução na prática
-                      <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </Button>
-                  </Link>
+            <div className="space-y-14">
+              {SERVICOS.map((g) => (
+                <div key={g.grupo}>
+                  <h3 className="border-b-2 border-[var(--site-ink)] pb-3 text-[15px] font-semibold text-[var(--site-steel)]">
+                    {g.grupo}
+                  </h3>
+                  <ul>
+                    {g.itens.map((s) => (
+                      <li
+                        key={s.nome}
+                        className="grid gap-2 border-b border-[var(--site-line)] py-6 md:grid-cols-[minmax(0,15rem)_1fr] md:gap-10"
+                      >
+                        <p className="[font-family:var(--font-serif-site)] text-xl font-semibold leading-snug">{s.nome}</p>
+                        <p className="max-w-prose leading-relaxed text-[var(--site-steel)]">{s.texto}</p>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={staggerContainer}
-              className="grid grid-cols-2 gap-6"
-            >
-              {[
-                { icon: Shield, label: "Segurança Jurídica", desc: "Proteção contra passivos trabalhistas" },
-                { icon: Factory, label: "Eficiência", desc: "Processos otimizados e seguros" },
-                { icon: Users, label: "Capital Humano", desc: "Valorização e proteção da vida" },
-                { icon: CheckCircle2, label: "Compliance", desc: "Atendimento integral às NRs" }
-              ].map((item, idx) => (
-                <motion.div 
-                  key={idx}
-                  variants={fadeIn}
-                  className="p-6 bg-slate-50 rounded-xl border border-slate-100 hover:shadow-md transition-shadow"
-                >
-                  <item.icon className="w-8 h-8 text-primary mb-4" />
-                  <h3 className="font-bold text-slate-900 mb-2">{item.label}</h3>
-                  <p className="text-sm text-slate-500">{item.desc}</p>
-                </motion.div>
               ))}
-            </motion.div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Áreas de Atuação */}
-      <section id="atuacao" className="py-24 bg-slate-50">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-primary font-semibold uppercase tracking-wider text-sm">Nossas Soluções</span>
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mt-2 mb-4">Atuação Técnica Especializada</h2>
-            <p className="text-slate-600">Soluções completas em Engenharia de Segurança e Medicina do Trabalho.</p>
+        {/* Como trabalhamos */}
+        <section id="como-trabalhamos" className="scroll-mt-16 bg-[var(--site-paper)]">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 lg:py-28">
+            <h2 className="[font-family:var(--font-serif-site)] max-w-2xl text-4xl font-semibold leading-tight">
+              Do chão da fábrica ao documento assinado
+            </h2>
+            <ol className="mt-14 grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {ETAPAS.map((e, i) => (
+                <li key={e.titulo} className="relative">
+                  <span
+                    className="flex size-11 items-center justify-center rounded-full bg-[var(--site-ink)] [font-family:var(--font-serif-site)] text-lg font-semibold text-white"
+                    aria-hidden
+                  >
+                    {i + 1}
+                  </span>
+                  {i < ETAPAS.length - 1 && (
+                    <span className="absolute left-14 right-0 top-[22px] hidden h-px bg-[var(--site-line)] lg:block" aria-hidden />
+                  )}
+                  <h3 className="mt-5 text-lg font-semibold">{e.titulo}</h3>
+                  <p className="mt-2 leading-relaxed text-[var(--site-steel)]">{e.texto}</p>
+                </li>
+              ))}
+            </ol>
           </div>
+        </section>
 
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            className="grid md:grid-cols-3 gap-8"
-          >
-            {[
-              { 
-                icon: "/icons/pericias.png", 
-                title: "Perícias Técnicas em SST", 
-                desc: "Assistência técnica em perícias trabalhistas de insalubridade e periculosidade, com elaboração de quesitos e pareceres fundamentados." 
-              },
-              { 
-                icon: "/icons/consultoria.png", 
-                title: "Consultoria em Gestão", 
-                desc: "Implementação de GRO (Gerenciamento de Riscos Ocupacionais) e PGR, focando na eliminação e controle de riscos na fonte." 
-              },
-              { 
-                icon: "/icons/saude.png", 
-                title: "Saúde Ocupacional", 
-                desc: "Gestão completa do PCMSO, exames ocupacionais e controle absenteísmo, integrando saúde e produtividade." 
-              },
-              { 
-                icon: "/icons/ltcat.png", 
-                title: "LTCAT e Laudos", 
-                desc: "Elaboração de laudos técnicos para aposentadoria especial (LTCAT) e laudos de insalubridade/periculosidade." 
-              },
-              { 
-                icon: "/icons/prevencao.png", 
-                title: "Prevenção de Acidentes", 
-                desc: "Análise de acidentes, investigação de causas raízes e planos de ação para evitar recorrências e garantir ambientes seguros." 
-              },
-              { 
-                icon: "/icons/treinamentos.png", 
-                title: "Treinamentos", 
-                desc: "Capacitação técnica e comportamental para trabalhadores e gestores, atendendo a todas as Normas Regulamentadoras." 
-              }
-            ].map((card, idx) => (
-              <motion.div 
-                key={idx}
-                variants={fadeIn}
-                whileHover={{ y: -5 }}
-                className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300 group"
+        {/* eSocial */}
+        <section id="esocial" className="scroll-mt-16 bg-[var(--site-ink)] text-white">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 lg:py-28">
+            <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-end">
+              <h2 className="[font-family:var(--font-serif-site)] text-4xl font-semibold leading-tight sm:text-[2.6rem]">
+                Os eventos de SST do eSocial, enviados por quem fez o laudo.
+              </h2>
+              <p className="max-w-lg leading-relaxed text-[var(--site-mist)]">
+                Quando a mesma equipe que avalia os riscos também transmite os eventos, o que vai para o governo bate
+                com o LTCAT e o PGR. Pela área do cliente, sua empresa acompanha os envios.
+              </p>
+            </div>
+
+            <ul className="mt-14 grid gap-px overflow-hidden rounded-xl bg-white/10 md:grid-cols-3">
+              {EVENTOS.map((e) => (
+                <li key={e.codigo} className="bg-[var(--site-ink)] p-7 md:p-8">
+                  <p className="[font-family:var(--font-serif-site)] text-5xl font-semibold text-[var(--site-orange)]">
+                    {e.codigo}
+                  </p>
+                  <h3 className="mt-5 text-lg font-semibold">{e.nome}</h3>
+                  <p className="mt-2 leading-relaxed text-[var(--site-mist)]">{e.texto}</p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/ver-solucao"
+                className="rounded-md bg-white px-6 py-3.5 text-center font-semibold text-[var(--site-ink)] hover:bg-[var(--site-paper)] transition-colors"
               >
-                <div className="w-14 h-14 bg-primary/10 rounded-xl flex items-center justify-center mb-6 group-hover:bg-primary transition-colors duration-300">
-                  <Image 
-                    src={card.icon} 
-                    alt={card.title} 
-                    width={28} 
-                    height={28}
-                    className="w-7 h-7 object-contain opacity-70 group-hover:opacity-100 group-hover:brightness-0 group-hover:invert transition-all duration-300"
-                  />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">{card.title}</h3>
-                <p className="text-slate-600 leading-relaxed text-sm">{card.desc}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Diferenciais */}
-      <section id="diferenciais" className="py-24 bg-slate-900 text-white relative overflow-hidden">
-        {/* Background Image */}
-        <div className="absolute inset-0 z-0">
-          <Image 
-            src="/backgrounds/diferenciais-bg.jpg" 
-            alt="Background Engenharia" 
-            fill 
-            priority
-            className="object-cover opacity-40"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-slate-900/85 to-slate-900/95 z-0"></div>
-        <div className="absolute top-0 right-0 w-1/2 h-full bg-slate-800/20 skew-x-12 transform origin-top-right pointer-events-none z-0"></div>
-        
-        <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <div className="grid md:grid-cols-2 gap-16 items-center">
-            <div>
-              <span className="text-primary font-semibold uppercase tracking-wider text-sm">Por que a Mastprod?</span>
-              <h2 className="text-3xl md:text-4xl font-bold mt-2 mb-6">Engenharia e Estratégia aplicada à Segurança</h2>
-              <p className="text-slate-300 text-lg mb-8">
-                Nosso diferencial está na capacidade de enxergar a segurança do trabalho como parte integrante do processo produtivo, e não como um departamento isolado.
-              </p>
-              
-              <div className="space-y-6">
-                {[
-                  "Abordagem técnica baseada em engenharia robusta",
-                  "Atuação preventiva e estratégica, não apenas corretiva",
-                  "Foco absoluto na preservação da vida e integridade",
-                  "Redução real de riscos e custos operacionais",
-                  "Responsabilidade técnica e legal assumida com seriedade"
-                ].map((item, idx) => (
-                  <div key={idx} className="flex items-start gap-4">
-                    <div className="mt-1 bg-primary/20 p-1 rounded-full">
-                      <CheckCircle2 className="w-5 h-5 text-primary" />
-                    </div>
-                    <p className="text-slate-200">{item}</p>
-                  </div>
-                ))}
-              </div>
+                Conhecer a plataforma
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-md border border-white/25 px-6 py-3.5 text-center font-medium text-white hover:border-white/60 transition-colors"
+              >
+                Entrar na área do cliente
+              </Link>
             </div>
-            
-            <div className="relative overflow-hidden bg-slate-800/50 p-8 rounded-2xl border border-slate-700 backdrop-blur-sm">
-              <Image 
-                src="/backgrounds/stats-bg.jpg" 
-                alt="Background Statistics" 
-                fill 
-                className="object-cover opacity-10"
+          </div>
+        </section>
+
+        {/* Responsável técnico */}
+        <section aria-labelledby="responsavel" className="bg-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-[auto_1fr] md:gap-14 md:px-8 lg:py-28">
+            <div className="flex size-36 items-center justify-center rounded-full bg-[var(--site-ink)] md:size-44">
+              <Image
+                src="/logo/simbolo-branco-laranja.png"
+                alt=""
+                width={120}
+                height={120}
+                className="size-24 md:size-28"
               />
-              <div className="relative z-10 grid grid-cols-2 gap-4 text-center">
-                <div className="p-6 bg-slate-900/50 rounded-xl border border-slate-700">
-                  <div className="text-4xl font-bold text-primary mb-2">+10</div>
-                  <div className="text-sm text-slate-400">Anos de Experiência</div>
-                </div>
-                <div className="p-6 bg-slate-900/50 rounded-xl border border-slate-700">
-                  <div className="text-4xl font-bold text-emerald-500 mb-2">100%</div>
-                  <div className="text-sm text-slate-400">Conformidade Legal</div>
-                </div>
-                <div className="p-6 bg-slate-900/50 rounded-xl border border-slate-700 col-span-2">
-                  <div className="text-4xl font-bold text-white mb-2">Zero</div>
-                  <div className="text-sm text-slate-400">Tolerância com Riscos Graves</div>
-                </div>
-              </div>
             </div>
+            <figure>
+              <blockquote className="[font-family:var(--font-serif-site)] max-w-3xl text-2xl leading-snug sm:text-[1.9rem]">
+                “Nosso compromisso vai além de entregar documentos. É garantir que cada trabalhador volte para casa com
+                saúde, enquanto a empresa cresce com segurança jurídica e operacional.”
+              </blockquote>
+              <figcaption className="mt-6">
+                <p id="responsavel" className="font-semibold">Eng. Ronaldo Bezerra</p>
+                <p className="text-[var(--site-steel)]">Engenheiro de segurança do trabalho e responsável técnico</p>
+              </figcaption>
+            </figure>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Responsável Técnico */}
-      <section id="responsavel" className="py-24 bg-white">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="bg-slate-50 rounded-3xl p-8 md:p-12 border border-slate-100 shadow-sm">
-            <div className="flex flex-col md:flex-row gap-12 items-center">
-              <div className="w-full md:w-1/3 flex justify-center">
-                <div className="relative w-64 h-64 rounded-full overflow-hidden border-4 border-white shadow-xl bg-slate-200 flex items-center justify-center">
-                  <Users className="w-24 h-24 text-slate-400" />
-                  {/* Placeholder for Photo */}
-                </div>
-              </div>
-              <div className="w-full md:w-2/3 text-center md:text-left">
-                <h3 className="text-2xl font-bold text-slate-900 mb-1">Eng. Ronaldo Bezerra</h3>
-                <p className="text-primary font-medium mb-6 uppercase tracking-wide text-sm">CEO | Engenheiro Responsável</p>
-                
-                <blockquote className="text-xl text-slate-700 italic font-medium leading-relaxed mb-6">
-                  "Nosso compromisso vai além de entregar documentos. É sobre garantir que cada trabalhador retorne para sua casa com saúde e integridade, enquanto a empresa prospera com segurança jurídica e operacional."
-                </blockquote>
-                
-                <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-                  <span className="px-4 py-2 bg-white border border-slate-200 rounded-full text-sm text-slate-600 font-medium shadow-sm">
-                    Engenharia de Segurança
-                  </span>
-                  <span className="px-4 py-2 bg-white border border-slate-200 rounded-full text-sm text-slate-600 font-medium shadow-sm">
-                    Gestão de Riscos
-                  </span>
-                  <span className="px-4 py-2 bg-white border border-slate-200 rounded-full text-sm text-slate-600 font-medium shadow-sm">
-                    Perícias Técnicas
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Final */}
-      <section id="contato" className="py-24 bg-[#1C252C] text-white relative overflow-hidden">
-        {/* Background Image */}
-        <div className="absolute inset-0 z-0">
-          <Image 
-            src="/backgrounds/cta-bg.jpg" 
-            alt="Background Industrial" 
-            fill 
-            priority
-            className="object-cover opacity-40"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#1C252C]/95 via-[#1C252C]/70 to-[#1C252C]/95 z-0"></div>
-        
-        <div className="container mx-auto px-4 md:px-6 relative z-10 text-center">
-          <h2 className="text-3xl md:text-5xl font-bold mb-6 text-white">Sua empresa segura. Seus trabalhadores protegidos.</h2>
-          <p className="text-xl text-slate-400 mb-10 max-w-2xl mx-auto font-light leading-relaxed">
-            Não espere um acidente acontecer. Fale agora com nossa equipe de engenharia e blinde sua operação.
-          </p>
-          
-          <a 
-            href="https://wa.me/5579999161630" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-3 bg-[#FD671A] text-white hover:bg-[#E85C14] px-8 py-4 rounded-full font-bold text-lg shadow-lg shadow-orange-900/20 hover:shadow-orange-900/40 hover:-translate-y-1 transition-all duration-300 border border-white/5"
-          >
-            <Phone className="w-5 h-5" />
-            Fale conosco pelo WhatsApp
-          </a>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-slate-950 text-slate-400 py-16 border-t border-slate-900">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="grid md:grid-cols-4 gap-12 mb-12">
-            <div className="col-span-1 md:col-span-2">
-              <div className="flex items-center gap-2 mb-6">
-                <Shield className="w-6 h-6 text-primary" />
-                <span className="text-xl font-bold text-white tracking-tight">MASTPROD</span>
-              </div>
-              <p className="mb-6 max-w-sm text-slate-500">
-                Soluções em Engenharia de Segurança e Medicina do Trabalho com foco em conformidade legal e eficiência produtiva.
+        {/* Contato */}
+        <section id="contato" className="scroll-mt-16 border-t border-[var(--site-line)] bg-[var(--site-paper)]">
+          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:px-8 lg:grid-cols-[1.2fr_1fr] lg:py-28">
+            <div>
+              <h2 className="[font-family:var(--font-serif-site)] text-4xl font-semibold leading-tight sm:text-5xl">
+                Fale com a engenharia.
+              </h2>
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--site-steel)]">
+                Conte o ramo da empresa, o número de funcionários e o que precisa. Um engenheiro responde e, se for o
+                caso, já agenda a visita técnica.
               </p>
-              <div className="flex gap-4">
-                <a href="https://instagram.com/mastprod_" target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-900 rounded-full hover:bg-primary hover:text-white transition-colors">
-                  <Instagram className="w-5 h-5" />
-                </a>
-                <a href="#" className="p-2 bg-slate-900 rounded-full hover:bg-primary hover:text-white transition-colors">
-                  <Linkedin className="w-5 h-5" />
-                </a>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-8 inline-block rounded-md bg-[var(--site-orange)] px-7 py-4 text-lg font-semibold text-[var(--site-ink)] hover:bg-[#ff7d38] transition-colors"
+              >
+                Falar no WhatsApp
+              </a>
+            </div>
+
+            <dl className="grid content-start gap-7 text-lg">
+              <div>
+                <dt className="text-sm text-[var(--site-steel)]">WhatsApp e telefone</dt>
+                <dd className="mt-1">
+                  <a href="tel:+5579999161630" className="font-medium underline-offset-4 hover:underline">{TELEFONE}</a>
+                </dd>
               </div>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-bold mb-6">Links Rápidos</h4>
-              <ul className="space-y-3">
-                {["Início", "Sobre", "Atuação", "Diferenciais", "Contato"].map((item) => (
-                  <li key={item}>
-                    <button onClick={() => scrollToSection(item.toLowerCase() === "início" ? "hero" : item.toLowerCase())} className="hover:text-primary transition-colors">
-                      {item}
-                    </button>
-                  </li>
-                ))}
-                <li>
-                  <Link href="/login" className="hover:text-primary transition-colors">
-                    Área do Cliente
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            
-            <div>
-              <h4 className="text-white font-bold mb-6">Contato</h4>
-              <ul className="space-y-4">
-                <li className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-primary mt-1" />
-                  <span>Aracaju, Sergipe</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Phone className="w-5 h-5 text-primary" />
-                  <span>(79) 99916-1630</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-primary" />
-                  <span>contato@mastprod.com.br</span>
-                </li>
-              </ul>
-            </div>
+              <div>
+                <dt className="text-sm text-[var(--site-steel)]">E-mail</dt>
+                <dd className="mt-1">
+                  <a href={`mailto:${EMAIL}`} className="font-medium underline-offset-4 hover:underline">{EMAIL}</a>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-[var(--site-steel)]">Instagram</dt>
+                <dd className="mt-1">
+                  <a
+                    href={`https://instagram.com/${INSTAGRAM}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    @{INSTAGRAM}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-[var(--site-steel)]">Endereço</dt>
+                <dd className="mt-1 font-medium">Aracaju, Sergipe</dd>
+              </div>
+            </dl>
           </div>
-          
-          <div className="pt-8 border-t border-slate-900 flex flex-col md:flex-row justify-between items-center gap-4 text-sm">
-            <p>© {new Date().getFullYear()} MASTPROD SST & PRODUÇÃO LTDA. Todos os direitos reservados.</p>
-            <p>CNPJ: 48.318.226/0001-61</p>
+        </section>
+      </main>
+
+      <footer className="bg-[var(--site-ink)] text-[var(--site-mist)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 md:flex-row md:items-end md:justify-between md:px-8">
+          <div>
+            <Image src="/logo/LogoBrancaCurta.PNG" alt="MASTPROD" width={160} height={37} className="h-8 w-auto" />
+            <p className="mt-4 text-sm">MASTPROD SST &amp; Produção Ltda. CNPJ 48.318.226/0001-61</p>
+          </div>
+          <div className="flex flex-col gap-2 text-sm md:items-end">
+            <Link href="/login" className="hover:text-white transition-colors">Área do cliente</Link>
+            <p>© {new Date().getFullYear()} MASTPROD. Todos os direitos reservados.</p>
           </div>
         </div>
       </footer>

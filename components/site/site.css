@@ -1,0 +1,57 @@
+/* Landing page pública (app/page.tsx). Tudo prefixado com .site para não vazar no sistema. */
+
+.site {
+  --site-ink: #1c252c;
+  --site-ink-2: #26313a;
+  --site-orange: #fd671a;
+  --site-paper: #f3f4f2;
+  --site-steel: #56616b;
+  --site-mist: #a9b3bb;
+  --site-line: #d8dcd9;
+}
+
+.site :focus-visible {
+  outline: 2px solid var(--site-orange);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Mapa de riscos do topo: o único movimento da página. As salas aparecem e os círculos
+   de risco entram um a um, como se fossem marcados na planta durante a visita técnica. */
+.site-plan-line {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: site-draw 1.4s ease-out forwards;
+}
+
+.site-risk {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.4);
+  animation: site-pop 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.2) forwards;
+  animation-delay: calc(1.1s + var(--i) * 0.16s);
+}
+
+@keyframes site-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes site-pop {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-plan-line,
+  .site-risk {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
+  }
+}
