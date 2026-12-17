@@ -2,6 +2,7 @@ import "server-only"
 import { cookies } from "next/headers"
 import { query } from "./db"
 import { SESSION_COOKIE, verifySessionToken, type SessionUser } from "./session"
+import { ESCRITORIO_UNICO } from "@/lib/plataforma"
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -31,9 +32,9 @@ export async function requireAdmin(): Promise<SessionUser> {
   return user
 }
 
-/** Empresas que o usuário pode acessar; null = todas (admin). */
+/** Empresas que o usuário pode acessar; null = todas (admin, ou qualquer um da equipe no modo escritório único). */
 export async function accessibleCompanyIds(user: SessionUser): Promise<string[] | null> {
-  if (user.role === "admin") return null
+  if (user.role === "admin" || ESCRITORIO_UNICO) return null
   const rows = await query<{ id: string }>(
     `SELECT empresa_id AS id FROM usuarios_empresas WHERE user_id = $1
      UNION

@@ -13,6 +13,7 @@ import { DashboardHeader, StatusBadge } from "@/components/visual-components"
 import { Choice } from "@/components/esocial-form-parts"
 import { getCurrentUser } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import { ESCRITORIO_UNICO } from "@/lib/plataforma"
 
 interface Usuario {
   id: string
@@ -105,7 +106,7 @@ export default function UsuariosPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader title="Usuários" subtitle="Quem acessa a plataforma e quais empresas cada pessoa pode ver.">
+      <DashboardHeader title="Usuários" subtitle={ESCRITORIO_UNICO ? "Quem da equipe acessa a plataforma. Só administradores criam e desativam contas." : "Quem acessa a plataforma e quais empresas cada pessoa pode ver."}>
         <Button onClick={() => setForm({ ...VAZIO })}>
           <Plus className="w-4 h-4" /> Novo usuário
         </Button>
@@ -129,8 +130,10 @@ export default function UsuariosPage() {
                     <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {u.role === "admin"
-                        ? "Administrador · todas as empresas"
-                        : u.empresa_ids.length
+                        ? "Administrador: todas as empresas e gestão de usuários"
+                        : ESCRITORIO_UNICO
+                          ? "Engenheiro: todas as empresas"
+                          : u.empresa_ids.length
                           ? `Usuário · ${u.empresa_ids.map(nomeEmpresa).join(", ")}`
                           : "Usuário · nenhuma empresa liberada"}
                     </p>
@@ -193,8 +196,8 @@ export default function UsuariosPage() {
                   value={form.role}
                   onChange={(v) => setForm({ ...form, role: v as "admin" | "user" })}
                   options={[
-                    ["user", "Usuário (empresas escolhidas)"],
-                    ["admin", "Administrador (tudo)"],
+                    ["user", ESCRITORIO_UNICO ? "Engenheiro (todas as empresas)" : "Usuário (empresas escolhidas)"],
+                    ["admin", "Administrador (tudo, inclusive usuários)"],
                   ]}
                 />
               </div>
@@ -212,7 +215,7 @@ export default function UsuariosPage() {
                 </div>
               )}
             </div>
-            {form.role === "user" && (
+            {form.role === "user" && !ESCRITORIO_UNICO && (
               <div className="space-y-2">
                 <Label>Empresas que pode acessar</Label>
                 <ul className="rounded-lg border border-border divide-y divide-border max-h-56 overflow-y-auto">

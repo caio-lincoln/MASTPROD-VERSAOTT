@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
-import Link from "next/link"
 import { signIn } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -101,12 +100,9 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="text-foreground font-medium text-sm">Senha</Label>
-                  <Link 
-                    href="/forgot-password" 
-                    className="text-xs font-medium text-primary hover:underline"
-                  >
-                    Esqueceu?
-                  </Link>
+                  <span className="text-xs text-muted-foreground">
+                    Esqueceu? Peça ao administrador.
+                  </span>
                 </div>
                 <Input
                   id="password"

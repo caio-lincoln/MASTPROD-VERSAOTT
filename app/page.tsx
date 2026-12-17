@@ -217,7 +217,7 @@ export default function LandingPage() {
               </h2>
               <p className="max-w-lg leading-relaxed text-[var(--site-mist)]">
                 Quando a mesma equipe que avalia os riscos também transmite os eventos, o que vai para o governo bate
-                com o LTCAT e o PGR. Pela área do cliente, sua empresa acompanha os envios.
+                com o LTCAT e o PGR, sem retrabalho nem divergência na fiscalização.
               </p>
             </div>
 
@@ -239,12 +239,6 @@ export default function LandingPage() {
                 className="rounded-md bg-white px-6 py-3.5 text-center font-semibold text-[var(--site-ink)] hover:bg-[var(--site-paper)] transition-colors"
               >
                 Conhecer a plataforma
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-md border border-white/25 px-6 py-3.5 text-center font-medium text-white hover:border-white/60 transition-colors"
-              >
-                Entrar na área do cliente
               </Link>
             </div>
           </div>
@@ -338,7 +332,7 @@ export default function LandingPage() {
             <p className="mt-4 text-sm">MASTPROD SST &amp; Produção Ltda. CNPJ 48.318.226/0001-61</p>
           </div>
           <div className="flex flex-col gap-2 text-sm md:items-end">
-            <Link href="/login" className="hover:text-white transition-colors">Área do cliente</Link>
+            <Link href="/login" className="hover:text-white transition-colors">Acesso da equipe</Link>
             <p>© {new Date().getFullYear()} MASTPROD. Todos os direitos reservados.</p>
           </div>
         </div>

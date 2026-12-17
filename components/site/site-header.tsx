@@ -40,7 +40,7 @@ export function SiteHeader() {
 
         <div className="hidden md:flex items-center gap-5">
           <Link href="/login" className="text-[15px] text-[var(--site-mist)] hover:text-white transition-colors">
-            Área do cliente
+            Acesso da equipe
           </Link>
           <a
             href={WHATSAPP_URL}
@@ -80,7 +80,7 @@ export function SiteHeader() {
             ))}
             <li>
               <Link href="/login" className="block py-3 text-lg text-white/90">
-                Área do cliente
+                Acesso da equipe
               </Link>
             </li>
           </ul>
