@@ -7,11 +7,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { MODAL_RESPONSIVO } from "@/components/ui/modal"
-import { ShieldCheck, ShieldAlert, ShieldX, Upload, KeyRound, Server, FileCode2, Building2, Handshake, Info } from "lucide-react"
+import { ShieldCheck, ShieldAlert, ShieldX, Upload, KeyRound, Server, FileCode2, Building2, Handshake, Info, Landmark, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { DashboardHeader } from "@/components/visual-components"
 import { db } from "@/lib/data-client"
 import { cn } from "@/lib/utils"
+import { ROTULO_FORMA, certificadoServeParaForma, titularEhAEmpresa, type FormaTransmissao } from "@/lib/esocial/certificates/forma"
 
 interface Props {
   environment: "production" | "homologation"
@@ -51,10 +52,16 @@ const fmtDoc = (doc: string | null) => {
   return doc ?? "—"
 }
 /** O titular é a própria empresa (mesmo CNPJ, ou mesma raiz no caso de filial)? */
-const ehProprio = (cert: Certificado, empresa: Empresa) => {
-  const t = limpo(cert.titular_documento)
-  const c = limpo(empresa.cnpj)
-  return !!t && (t === c || (t.length === 14 && c.length === 14 && t.slice(0, 8) === c.slice(0, 8)))
+const ehProprio = (cert: Certificado, empresa: Empresa) => titularEhAEmpresa(cert.titular_documento, empresa.cnpj)
+const vencido = (cert: Certificado) => !!cert.valid_to && new Date(cert.valid_to).getTime() <= Date.now()
+const docTitular = (c: Certificado) =>
+  c.titular_documento ? `${limpo(c.titular_documento).length === 11 ? "CPF" : "CNPJ"} ${fmtDoc(c.titular_documento)}` : "Titular não identificado"
+
+async function arquivoEmBase64(arquivo: File) {
+  const bytes = new Uint8Array(await arquivo.arrayBuffer())
+  let binary = ""
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
+  return btoa(binary)
 }
 
 type Situacao = { tipo: "ok" | "alerta" | "vencido" | "sem"; titulo: string; detalhe: string }
@@ -75,10 +82,13 @@ const ESTILO = {
   sem: { icon: ShieldX, chip: "bg-muted text-muted-foreground ring-border", iconBox: "bg-muted text-muted-foreground" },
 }
 
-/** Certificado em uso: o padrão vigente ou, se ele venceu, outro vigente (mesma regra do servidor). */
-function certificadoEmUso(vinculos: Vinculo[]): Certificado | null {
+/**
+ * Certificado em uso: dentre os que servem para a forma de transmissão da empresa, o padrão
+ * vigente ou, se ele venceu, outro vigente (mesma regra do servidor).
+ */
+function certificadoEmUso(vinculos: Vinculo[], forma: FormaTransmissao | null, empresa: Empresa): Certificado | null {
   const certs = vinculos
-    .filter((v) => v.certificate)
+    .filter((v) => v.certificate && certificadoServeParaForma(forma, v.certificate.titular_documento, empresa.cnpj))
     .sort((a, b) => Number(b.is_default) - Number(a.is_default) || (b.certificate!.valid_to ?? "").localeCompare(a.certificate!.valid_to ?? ""))
   const vigente = certs.find((v) => !v.certificate!.valid_to || new Date(v.certificate!.valid_to).getTime() > Date.now())
   return (vigente ?? certs[0])?.certificate ?? null
@@ -91,6 +101,10 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
   const [certificados, setCertificados] = useState<Certificado[]>([])
   const [alvo, setAlvo] = useState<Empresa | null>(null)
   const [procuracao, setProcuracao] = useState<Certificado | null>(null)
+  const [formas, setFormas] = useState<Record<string, FormaTransmissao | null>>({})
+  const [procuradorPara, setProcuradorPara] = useState<Empresa | null>(null)
+  const [novoProcurador, setNovoProcurador] = useState<string[] | null>(null)
+  const [mudandoForma, setMudandoForma] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
     const { data: emps } = await db.from("empresas").select("id, razao_social, cnpj").order("razao_social")
@@ -99,11 +113,43 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
     const body = await res.json().catch(() => null)
     const certs: Certificado[] = res.ok ? body?.certificados ?? [] : []
     setCertificados(certs)
+    setFormas(res.ok ? body?.formas ?? {} : {})
     setVinculos(certs.flatMap((c) => c.empresas.map((e) => ({ company_id: e.id, is_default: e.is_default, certificate: c }))))
     setCarregando(false)
   }, [])
 
   const nomeEmpresa = (id: string) => empresas.find((e) => e.id === id)?.razao_social ?? "Empresa"
+
+  /** Forma escolhida; sem escolha, a que corresponde ao certificado padrão (ou próprio). */
+  const formaDe = (e: Empresa): { forma: FormaTransmissao; escolhida: boolean } => {
+    const gravada = formas[e.id]
+    if (gravada) return { forma: gravada, escolhida: true }
+    const padrao = certificadoEmUso(vinculos.filter((v) => v.company_id === e.id), null, e)
+    return { forma: padrao?.titular_documento && !ehProprio(padrao, e) ? "procuracao" : "proprio", escolhida: false }
+  }
+
+  const mudarForma = async (e: Empresa, forma: FormaTransmissao) => {
+    setMudandoForma(e.id)
+    try {
+      const res = await fetch(`/api/empresas/${e.id}/forma-transmissao`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forma }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(body?.error?.message || "Não foi possível mudar a forma de transmissão.")
+      await carregar()
+      const temCert = certificados.some((c) => c.empresas.some((x) => x.id === e.id) && certificadoServeParaForma(forma, c.titular_documento, e.cnpj))
+      if (!temCert) {
+        if (forma === "procuracao") setProcuradorPara(e)
+        else setAlvo(e)
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao mudar a forma de transmissão.")
+    } finally {
+      setMudandoForma(null)
+    }
+  }
 
   useEffect(() => {
     carregar()
@@ -123,8 +169,9 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
           <div>
             <h2 className="text-base font-semibold text-foreground">Certificados digitais</h2>
             <p className="text-sm text-muted-foreground mt-0.5 max-w-3xl">
-              Cadastre o certificado A1 (.pfx ou .p12) uma única vez. Ele fica ativo automaticamente para enviar e consultar
-              eventos até a data de validade, sem pedir a senha de novo. O sistema avisa 30 dias antes de vencer.
+              Escolha como cada empresa envia ao eSocial: com o certificado A1 do próprio órgão ou por procuração eletrônica,
+              com o certificado de um procurador. O certificado é cadastrado uma única vez e fica ativo até a data de validade,
+              sem pedir a senha de novo. O sistema avisa 30 dias antes de vencer.
             </p>
           </div>
         </div>
@@ -140,7 +187,8 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
         ) : (
           <ul className="divide-y divide-border">
             {empresas.map((e) => {
-              const cert = certificadoEmUso(vinculos.filter((v) => v.company_id === e.id))
+              const { forma, escolhida } = formaDe(e)
+              const cert = certificadoEmUso(vinculos.filter((v) => v.company_id === e.id), forma, e)
               const s = situacao(cert)
               const est = ESTILO[s.tipo]
               const Icon = est.icon
@@ -153,11 +201,40 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{e.razao_social}</p>
                       <p className="text-xs text-muted-foreground tabular-nums">CNPJ {e.cnpj}</p>
-                      {cert && cert.titular_documento && !ehProprio(cert, e) && (
+                      {cert && forma === "procuracao" && (
                         <p className="text-xs text-brand-strong mt-0.5 flex items-center gap-1">
-                          <Handshake className="w-3.5 h-3.5" /> Por procuração: {cert.titular_nome ?? fmtDoc(cert.titular_documento)}
+                          <Handshake className="w-3.5 h-3.5" /> Procurador: {cert.titular_nome ?? fmtDoc(cert.titular_documento)}
+                          {cert.titular_documento ? ` · ${fmtDoc(cert.titular_documento)}` : ""}
                         </p>
                       )}
+                      <div
+                        role="radiogroup"
+                        aria-label={`Forma de transmissão de ${e.razao_social}`}
+                        className="mt-2 inline-flex rounded-lg border border-border p-0.5 bg-muted/40"
+                      >
+                        {(["proprio", "procuracao"] as const).map((f) => {
+                          const Icone = f === "proprio" ? Landmark : Handshake
+                          const ativo = forma === f
+                          return (
+                            <button
+                              key={f}
+                              type="button"
+                              role="radio"
+                              aria-checked={ativo}
+                              disabled={mudandoForma === e.id}
+                              onClick={() => (!ativo || !escolhida) && mudarForma(e, f)}
+                              title={!escolhida && ativo ? "Detectado pelo certificado atual. Clique para confirmar." : ROTULO_FORMA[f]}
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                                ativo ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              <Icone className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <span className="whitespace-nowrap">{f === "proprio" ? "Certificado próprio" : "Procuração eletrônica"}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-4 sm:justify-end">
@@ -167,10 +244,17 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
                       </span>
                       <p className="text-xs text-muted-foreground mt-1">{s.detalhe}</p>
                     </div>
-                    <Button variant={s.tipo === "ok" ? "outline" : "default"} size="sm" onClick={() => setAlvo(e)}>
-                      <Upload className="w-3.5 h-3.5" />
-                      {cert ? "Substituir" : "Cadastrar"}
-                    </Button>
+                    {forma === "proprio" ? (
+                      <Button variant={s.tipo === "ok" ? "outline" : "default"} size="sm" onClick={() => setAlvo(e)}>
+                        <Upload className="w-3.5 h-3.5" />
+                        {cert ? "Substituir" : "Cadastrar"}
+                      </Button>
+                    ) : (
+                      <Button variant={s.tipo === "ok" ? "outline" : "default"} size="sm" onClick={() => setProcuradorPara(e)}>
+                        <Handshake className="w-3.5 h-3.5" />
+                        {cert ? "Trocar procurador" : "Escolher procurador"}
+                      </Button>
+                    )}
                   </div>
                 </li>
               )
@@ -179,7 +263,7 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
         )}
       </section>
 
-      {!carregando && certificados.length > 0 && (
+      {!carregando && empresas.length > 0 && (
         <section className="bg-card border border-border rounded-xl shadow-card">
           <div className="px-6 py-5 border-b border-border flex items-start gap-4">
             <div className="w-10 h-10 rounded-lg bg-brand-soft flex items-center justify-center shrink-0">
@@ -188,11 +272,18 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
             <div>
               <h2 className="text-base font-semibold text-foreground">Procuração eletrônica</h2>
               <p className="text-sm text-muted-foreground mt-0.5 max-w-3xl">
-                Um certificado pode enviar os eventos de várias empresas. Para isso, cada empresa precisa dar procuração
-                eletrônica ao titular do certificado no e-CAC (serviço eSocial). Escolha aqui quais empresas cada certificado atende.
+                Um certificado de procurador (e-CPF ou e-CNPJ) pode enviar os eventos de várias empresas. Cada empresa precisa
+                dar procuração eletrônica ao procurador no e-CAC (serviço eSocial). Escolha aqui quais empresas cada certificado atende.
               </p>
             </div>
+            <Button size="sm" variant="outline" className="ml-auto shrink-0" onClick={() => setNovoProcurador([])}>
+              <Plus className="w-3.5 h-3.5" />
+              Cadastrar procurador
+            </Button>
           </div>
+          {!certificados.length && (
+            <p className="px-6 py-6 text-sm text-muted-foreground">Nenhum certificado cadastrado ainda.</p>
+          )}
           <ul className="divide-y divide-border">
             {certificados.map((c) => {
               const s = situacao(c)
@@ -201,9 +292,7 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
                 <li key={c.id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-foreground truncate">{c.titular_nome ?? c.name}</p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                      {c.titular_documento ? `${limpo(c.titular_documento).length === 11 ? "CPF" : "CNPJ"} ${fmtDoc(c.titular_documento)}` : "Titular não identificado"}
-                    </p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{docTitular(c)}</p>
                     <p className="text-xs text-muted-foreground mt-1 truncate">
                       {c.empresas.length === 1 ? "Usado por " : `Usado por ${c.empresas.length} empresas: `}
                       {c.empresas.map((e) => nomeEmpresa(e.id)).join(", ")}
@@ -240,6 +329,30 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
         onClose={() => setProcuracao(null)}
         onSaved={async () => {
           setProcuracao(null)
+          await carregar()
+        }}
+      />
+
+      <VincularProcuradorDialog
+        empresa={procuradorPara}
+        certificados={certificados}
+        onClose={() => setProcuradorPara(null)}
+        onNovo={(e) => {
+          setProcuradorPara(null)
+          setNovoProcurador([e.id])
+        }}
+        onSaved={async () => {
+          setProcuradorPara(null)
+          await carregar()
+        }}
+      />
+
+      <NovoProcuradorDialog
+        iniciais={novoProcurador}
+        empresas={empresas}
+        onClose={() => setNovoProcurador(null)}
+        onSaved={async () => {
+          setNovoProcurador(null)
           await carregar()
         }}
       />
@@ -299,23 +412,20 @@ function CertificadoDialog({ empresa, onClose, onSaved }: { empresa: Empresa | n
     }
     setEnviando(true)
     try {
-      const bytes = new Uint8Array(await arquivo.arrayBuffer())
-      let binary = ""
-      for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
       const res = await fetch("/api/certificates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: empresa.id, name: `${empresa.razao_social} - Certificado`, pfxBase64: btoa(binary), password: senha }),
+        body: JSON.stringify({
+          companyId: empresa.id,
+          forma: "proprio",
+          name: `${empresa.razao_social} - Certificado`,
+          pfxBase64: await arquivoEmBase64(arquivo),
+          password: senha,
+        }),
       })
       const body = await res.json().catch(() => null)
       if (!res.ok) throw new Error(body?.error?.message || "Não foi possível cadastrar o certificado.")
-      const doc: string | null = body?.info?.documento ?? null
-      const cnpj = empresa.cnpj.replace(/[^0-9A-Za-z]/g, "").toUpperCase()
-      if (doc && cnpj && doc !== cnpj) {
-        toast.warning(`Certificado ativo, emitido para outro documento (${fmtDoc(doc)}). O envio vale por procuração eletrônica: confira se a empresa deu a procuração no e-CAC.`)
-      } else {
-        toast.success(`Certificado ativo até ${fmt(body?.info?.validTo)}.`)
-      }
+      toast.success(`Certificado do órgão ativo até ${fmt(body?.info?.validTo)}.`)
       onSaved()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao cadastrar certificado.")
@@ -328,7 +438,7 @@ function CertificadoDialog({ empresa, onClose, onSaved }: { empresa: Empresa | n
     <Dialog open={!!empresa} onOpenChange={(o) => !o && !enviando && onClose()}>
       <DialogContent className={MODAL_RESPONSIVO}>
         <DialogHeader>
-          <DialogTitle>Certificado digital</DialogTitle>
+          <DialogTitle>Certificado do próprio órgão</DialogTitle>
           <DialogDescription>{empresa?.razao_social}</DialogDescription>
         </DialogHeader>
         <form onSubmit={salvar} className="space-y-4">
@@ -341,8 +451,9 @@ function CertificadoDialog({ empresa, onClose, onSaved }: { empresa: Empresa | n
             <Input id="cert-senha" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha definida na emissão" />
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            O arquivo e a senha são validados e guardados cifrados (AES-256). Depois de cadastrado, o certificado é usado
-            automaticamente em todos os envios desta empresa até vencer.
+            Use o certificado A1 emitido para o CNPJ desta empresa (ou da matriz). O arquivo e a senha são validados e
+            guardados cifrados (AES-256). Depois de cadastrado, o certificado é usado automaticamente em todos os envios
+            desta empresa até vencer. Se quem envia é um procurador, escolha &quot;Procuração eletrônica&quot;.
           </p>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={enviando}>
@@ -463,6 +574,233 @@ function ProcuracaoDialog({
             {salvando ? "Salvando…" : `Salvar (${marcadas.size})`}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Escolhe, dentre os certificados de procurador já cadastrados, o que envia pela empresa. */
+function VincularProcuradorDialog({
+  empresa,
+  certificados,
+  onClose,
+  onNovo,
+  onSaved,
+}: {
+  empresa: Empresa | null
+  certificados: Certificado[]
+  onClose: () => void
+  onNovo: (empresa: Empresa) => void
+  onSaved: () => void
+}) {
+  const [escolhido, setEscolhido] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  const opcoes = empresa ? certificados.filter((c) => c.titular_documento && !ehProprio(c, empresa) && !vencido(c)) : []
+
+  useEffect(() => {
+    if (!empresa) return
+    const atual = opcoes.find((c) => c.empresas.some((e) => e.id === empresa.id && e.is_default))
+    setEscolhido(atual?.id ?? opcoes[0]?.id ?? null)
+  }, [empresa])
+
+  const salvar = async () => {
+    if (!empresa || !escolhido) return
+    setSalvando(true)
+    try {
+      const res = await fetch(`/api/empresas/${empresa.id}/forma-transmissao`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forma: "procuracao", certificadoId: escolhido }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(body?.error?.message || "Não foi possível vincular o procurador.")
+      toast.success("Procurador vinculado. Os próximos envios desta empresa usam este certificado.")
+      onSaved()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao vincular o procurador.")
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <Dialog open={!!empresa} onOpenChange={(o) => !o && !salvando && onClose()}>
+      <DialogContent className={cn("sm:max-w-lg", MODAL_RESPONSIVO)}>
+        <DialogHeader>
+          <DialogTitle>Procurador que envia por esta empresa</DialogTitle>
+          <DialogDescription>{empresa?.razao_social}</DialogDescription>
+        </DialogHeader>
+        <div className="rounded-lg bg-brand-soft/60 px-3 py-2.5 text-xs text-foreground flex gap-2">
+          <Info className="w-4 h-4 shrink-0 text-brand-strong mt-0.5" />
+          <span>
+            O lote vai com a empresa como empregador e o procurador como transmissor. O eSocial só aceita se a empresa
+            tiver cadastrado no e-CAC uma procuração eletrônica para o procurador, com acesso ao eSocial.
+          </span>
+        </div>
+        {opcoes.length ? (
+          <ul role="radiogroup" className="max-h-64 overflow-y-auto divide-y divide-border rounded-lg border border-border">
+            {opcoes.map((c) => (
+              <li key={c.id}>
+                <label className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/50">
+                  <input
+                    type="radio"
+                    name="procurador"
+                    checked={escolhido === c.id}
+                    onChange={() => setEscolhido(c.id)}
+                    className="h-4 w-4"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-foreground truncate">{c.titular_nome ?? c.name}</span>
+                    <span className="block text-xs text-muted-foreground tabular-nums">
+                      {docTitular(c)} · até {fmt(c.valid_to)}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Nenhum certificado de procurador cadastrado. Cadastre o primeiro.</p>
+        )}
+        <DialogFooter className="sm:justify-between gap-2">
+          <Button type="button" variant="ghost" onClick={() => empresa && onNovo(empresa)} disabled={salvando}>
+            <Plus className="w-3.5 h-3.5" />
+            Cadastrar outro procurador
+          </Button>
+          <div className="flex gap-2 justify-end">
+            <Button type="button" variant="outline" onClick={onClose} disabled={salvando}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={salvar} disabled={salvando || !escolhido}>
+              {salvando ? "Salvando…" : "Usar este procurador"}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Cadastra o certificado de um procurador e o vincula às empresas que lhe deram procuração. */
+function NovoProcuradorDialog({
+  iniciais,
+  empresas,
+  onClose,
+  onSaved,
+}: {
+  iniciais: string[] | null
+  empresas: Empresa[]
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [senha, setSenha] = useState("")
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
+  const [busca, setBusca] = useState("")
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    setArquivo(null)
+    setSenha("")
+    setBusca("")
+    setMarcadas(new Set(iniciais ?? []))
+  }, [iniciais])
+
+  const termo = busca.trim().toLowerCase()
+  const visiveis = empresas.filter((e) => !termo || e.razao_social.toLowerCase().includes(termo) || limpo(e.cnpj).includes(limpo(termo)))
+  const alternar = (id: string) =>
+    setMarcadas((atual) => {
+      const novo = new Set(atual)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+
+  const salvar = async (ev: React.FormEvent) => {
+    ev.preventDefault()
+    if (!arquivo || !senha) {
+      toast.error("Escolha o arquivo do certificado e informe a senha.")
+      return
+    }
+    if (!marcadas.size) {
+      toast.error("Marque ao menos uma empresa que deu procuração.")
+      return
+    }
+    setEnviando(true)
+    try {
+      const res = await fetch("/api/certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          empresaIds: [...marcadas],
+          forma: "procuracao",
+          name: `${arquivo.name.replace(/\.(pfx|p12)$/i, "")} - Procurador`,
+          pfxBase64: await arquivoEmBase64(arquivo),
+          password: senha,
+        }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(body?.error?.message || "Não foi possível cadastrar o certificado do procurador.")
+      const quem = body?.info?.titularNome ?? fmtDoc(body?.info?.documento ?? null)
+      toast.success(`Procurador ${quem} ativo até ${fmt(body?.info?.validTo)} em ${marcadas.size} empresa${marcadas.size === 1 ? "" : "s"}.`)
+      onSaved()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao cadastrar o certificado do procurador.")
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Dialog open={!!iniciais} onOpenChange={(o) => !o && !enviando && onClose()}>
+      <DialogContent className={cn("sm:max-w-xl", MODAL_RESPONSIVO)}>
+        <DialogHeader>
+          <DialogTitle>Certificado do procurador</DialogTitle>
+          <DialogDescription>Procuração eletrônica: um certificado envia por várias empresas.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={salvar} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="proc-arquivo">Certificado A1 do procurador (.pfx ou .p12)</Label>
+              <Input id="proc-arquivo" type="file" accept=".pfx,.p12" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} className="cursor-pointer" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="proc-senha">Senha do certificado</Label>
+              <Input id="proc-senha" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Senha definida na emissão" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Empresas que deram procuração a este titular</Label>
+            <Input placeholder="Buscar por nome ou CNPJ" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            <ul className="max-h-56 overflow-y-auto divide-y divide-border rounded-lg border border-border">
+              {visiveis.map((e) => (
+                <li key={e.id}>
+                  <label className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-muted/50">
+                    <input type="checkbox" checked={marcadas.has(e.id)} onChange={() => alternar(e.id)} className="h-4 w-4" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-foreground truncate">{e.razao_social}</span>
+                      <span className="block text-xs text-muted-foreground tabular-nums">CNPJ {e.cnpj}</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+              {!visiveis.length && <li className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhuma empresa encontrada.</li>}
+            </ul>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            As empresas marcadas passam a enviar por procuração com este certificado. O arquivo e a senha são guardados
+            cifrados (AES-256). Confira no e-CAC se cada empresa deu a procuração eletrônica com acesso ao eSocial.
+          </p>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={enviando}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={enviando || !arquivo || !senha || !marcadas.size}>
+              {enviando ? "Validando…" : `Ativar procurador (${marcadas.size})`}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )
