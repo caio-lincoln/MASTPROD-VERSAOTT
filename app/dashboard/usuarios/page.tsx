@@ -13,7 +13,7 @@ import { DashboardHeader, StatusBadge } from "@/components/visual-components"
 import { Choice } from "@/components/esocial-form-parts"
 import { getCurrentUser } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
-import { ESCRITORIO_UNICO } from "@/lib/plataforma"
+import { ESCRITORIO_UNICO, NOVOS_USUARIOS_BLOQUEADOS } from "@/lib/plataforma"
 
 interface Usuario {
   id: string
@@ -106,11 +106,20 @@ export default function UsuariosPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader title="Usuários" subtitle={ESCRITORIO_UNICO ? "Quem da equipe acessa a plataforma. Só administradores criam e desativam contas." : "Quem acessa a plataforma e quais empresas cada pessoa pode ver."}>
-        <Button onClick={() => setForm({ ...VAZIO })}>
-          <Plus className="w-4 h-4" /> Novo usuário
-        </Button>
+      <DashboardHeader title="Usuários" subtitle={ESCRITORIO_UNICO ? "Quem da equipe acessa a plataforma." : "Quem acessa a plataforma e quais empresas cada pessoa pode ver."}>
+        {!NOVOS_USUARIOS_BLOQUEADOS && (
+          <Button onClick={() => setForm({ ...VAZIO })}>
+            <Plus className="w-4 h-4" /> Novo usuário
+          </Button>
+        )}
       </DashboardHeader>
+
+      {NOVOS_USUARIOS_BLOQUEADOS && (
+        <ModalNotice tone="info" title="Novos cadastros bloqueados">
+          A plataforma é de uso exclusivo da equipe. Você pode editar, trocar a senha e desativar as contas abaixo, mas não
+          criar novas.
+        </ModalNotice>
+      )}
 
       <section className="bg-card border border-border rounded-xl shadow-card overflow-hidden">
         {carregando ? (

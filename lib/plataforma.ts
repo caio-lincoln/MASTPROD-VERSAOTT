@@ -10,3 +10,10 @@
  * ver apenas as empresas marcadas para ele na tela de usuários.
  */
 export const ESCRITORIO_UNICO = true
+
+/**
+ * NOVOS_USUARIOS_BLOQUEADOS = true: ninguém cria contas novas, nem os administradores.
+ * As contas da equipe já existem (caiolncoln@gmail.com e mastprodeng@gmail.com); continua
+ * sendo possível editar, trocar senha e desativar. Para liberar, troque para false.
+ */
+export const NOVOS_USUARIOS_BLOQUEADOS = true
