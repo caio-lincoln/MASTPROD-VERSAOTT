@@ -15,7 +15,8 @@
     "db:start": "node scripts/localdb.mjs start",
     "db:stop": "node scripts/localdb.mjs stop",
     "db:migrate": "node scripts/db-migrate.mjs",
-    "db:create-user": "node scripts/create-user.mjs"
+    "db:create-user": "node scripts/create-user.mjs",
+    "test": "node --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

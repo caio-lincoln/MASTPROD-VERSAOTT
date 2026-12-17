@@ -44,7 +44,7 @@ function syncTpAmb(xml: string, tpAmb: string): string {
   return xml.replace(/<tpAmb>\s*\d+\s*<\/tpAmb>/, `<tpAmb>${tpAmb}</tpAmb>`)
 }
 
-function signEventXml(xml: string, certPem: string, privateKeyPem: string): string {
+export function signEventXml(xml: string, certPem: string, privateKeyPem: string): string {
   // A assinatura referencia o elemento do evento (URI="" = documento inteiro) e fica dentro de <eSocial>
   const rootXpath = "/*[local-name()='eSocial']"
   const signer = new SignedXml({
@@ -201,7 +201,7 @@ export function montarTransmissor(
   return { tpInsc: doc.length === 11 ? "2" : "1", nrInsc: doc }
 }
 
-async function loadEventCertificate(certificateId: string) {
+export async function loadEventCertificate(certificateId: string) {
   const row = await queryOne<{ pfx_base64_encrypted: string | null }>(
     "SELECT pfx_base64_encrypted FROM certificates WHERE id = $1",
     [certificateId]

@@ -3,12 +3,13 @@
 import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Plus, Search, Eye, Edit, Trash2, Building2, Download } from "lucide-react"
+import { Plus, Search, Eye, Edit, Trash2, Building2, Download, CloudDownload } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { EmployeeModal } from "@/components/employee-modal"
 import { EmployeeDetailsModal } from "@/components/employee-details-modal"
 import { EmployeeCancelModal } from "@/components/employee-cancel-modal"
 import EsocialImportModal from "@/components/esocial-import-modal"
+import { EsocialBuscaTrabalhadorModal } from "@/components/esocial-busca-trabalhador-modal"
 import { Pagination } from "@/components/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { db } from "@/lib/data-client"
@@ -71,6 +72,7 @@ export default function EmployeesPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [buscandoEsocial, setBuscandoEsocial] = useState<any | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -302,6 +304,15 @@ export default function EmployeesPage() {
                         <Button
                           variant="ghost"
                           size="icon-sm"
+                          title="Buscar no eSocial"
+                          aria-label="Buscar no eSocial"
+                          onClick={() => setBuscandoEsocial(employee)}
+                        >
+                          <CloudDownload className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           title="Editar"
                           aria-label="Editar"
                           onClick={() => {
@@ -348,6 +359,13 @@ export default function EmployeesPage() {
       <EsocialImportModal
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}
+        onImported={() => setReloadKey((k) => k + 1)}
+      />
+
+      <EsocialBuscaTrabalhadorModal
+        open={!!buscandoEsocial}
+        onOpenChange={(open) => !open && setBuscandoEsocial(null)}
+        employee={buscandoEsocial}
         onImported={() => setReloadKey((k) => k + 1)}
       />
 
