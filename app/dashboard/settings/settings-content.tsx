@@ -120,6 +120,12 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
 
   const nomeEmpresa = (id: string) => empresas.find((e) => e.id === id)?.razao_social ?? "Empresa"
 
+  /** Certificados de procurador: o titular não é nenhuma das empresas que o usam. */
+  const procuradores = certificados.filter((c) => {
+    const usadas = c.empresas.map((x) => empresas.find((e) => e.id === x.id)).filter((e): e is Empresa => !!e)
+    return !c.titular_documento || !usadas.length || usadas.some((e) => !ehProprio(c, e))
+  })
+
   /** Forma escolhida; sem escolha, a que corresponde ao certificado padrão (ou próprio). */
   const formaDe = (e: Empresa): { forma: FormaTransmissao; escolhida: boolean } => {
     const gravada = formas[e.id]
@@ -281,11 +287,13 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
               Cadastrar procurador
             </Button>
           </div>
-          {!certificados.length && (
-            <p className="px-6 py-6 text-sm text-muted-foreground">Nenhum certificado cadastrado ainda.</p>
+          {!procuradores.length && (
+            <p className="px-6 py-6 text-sm text-muted-foreground">
+              Nenhum certificado de procurador cadastrado. Os certificados das próprias empresas ficam no quadro acima.
+            </p>
           )}
           <ul className="divide-y divide-border">
-            {certificados.map((c) => {
+            {procuradores.map((c) => {
               const s = situacao(c)
               const est = ESTILO[s.tipo]
               return (
@@ -597,6 +605,27 @@ function VincularProcuradorDialog({
   const [salvando, setSalvando] = useState(false)
 
   const opcoes = empresa ? certificados.filter((c) => c.titular_documento && !ehProprio(c, empresa) && !vencido(c)) : []
+  const proprio = empresa ? certificados.find((c) => c.titular_documento && ehProprio(c, empresa) && !vencido(c)) : undefined
+
+  const usarProprio = async () => {
+    if (!empresa || !proprio) return
+    setSalvando(true)
+    try {
+      const res = await fetch(`/api/empresas/${empresa.id}/forma-transmissao`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ forma: "proprio", certificadoId: proprio.id }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(body?.error?.message || "Não foi possível usar o certificado próprio.")
+      toast.success("A empresa passa a enviar com o próprio certificado, sem procuração.")
+      onSaved()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao usar o certificado próprio.")
+    } finally {
+      setSalvando(false)
+    }
+  }
 
   useEffect(() => {
     if (!empresa) return
@@ -626,7 +655,7 @@ function VincularProcuradorDialog({
 
   return (
     <Dialog open={!!empresa} onOpenChange={(o) => !o && !salvando && onClose()}>
-      <DialogContent className={cn("sm:max-w-lg", MODAL_RESPONSIVO)}>
+      <DialogContent className={cn("sm:max-w-xl", MODAL_RESPONSIVO)}>
         <DialogHeader>
           <DialogTitle>Procurador que envia por esta empresa</DialogTitle>
           <DialogDescription>{empresa?.razao_social}</DialogDescription>
@@ -660,10 +689,21 @@ function VincularProcuradorDialog({
               </li>
             ))}
           </ul>
+        ) : proprio ? (
+          <div className="rounded-lg border border-border px-3 py-3 text-sm space-y-3">
+            <p className="text-foreground">
+              O certificado cadastrado para esta empresa é dela mesma ({proprio.titular_nome ?? proprio.name}, {docTitular(proprio)}),
+              não de um procurador. Com ele, a empresa envia direto, sem procuração eletrônica.
+            </p>
+            <Button type="button" size="sm" onClick={usarProprio} disabled={salvando}>
+              <Landmark className="w-3.5 h-3.5" />
+              {salvando ? "Salvando…" : "Usar o certificado próprio"}
+            </Button>
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">Nenhum certificado de procurador cadastrado. Cadastre o primeiro.</p>
         )}
-        <DialogFooter className="sm:justify-between gap-2">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-between">
           <Button type="button" variant="ghost" onClick={() => empresa && onNovo(empresa)} disabled={salvando}>
             <Plus className="w-3.5 h-3.5" />
             Cadastrar outro procurador
@@ -672,7 +712,7 @@ function VincularProcuradorDialog({
             <Button type="button" variant="outline" onClick={onClose} disabled={salvando}>
               Cancelar
             </Button>
-            <Button type="button" onClick={salvar} disabled={salvando || !escolhido}>
+            <Button type="button" onClick={salvar} disabled={salvando || !escolhido || !opcoes.length}>
               {salvando ? "Salvando…" : "Usar este procurador"}
             </Button>
           </div>
