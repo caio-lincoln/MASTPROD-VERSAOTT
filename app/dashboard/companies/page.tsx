@@ -335,8 +335,8 @@ export default function CompaniesPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500 pb-10">
       <DashboardHeader 
-        title="Empresas" 
-        subtitle="Gerencie as empresas vinculadas"
+        title="Cadastro de empresas" 
+        subtitle="Inclua, edite ou exclua empresas."
       >
         <Button
           onClick={() => setCreateModalOpen(true)}

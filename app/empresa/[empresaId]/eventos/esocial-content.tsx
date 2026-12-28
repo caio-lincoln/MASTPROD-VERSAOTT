@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   Plus,
   Layers,
@@ -18,8 +19,6 @@ import {
   AlertCircle,
   FileClock,
   KeyRound,
-  Building2,
-  Users,
   ChevronDown,
   History,
 } from "lucide-react"
@@ -144,7 +143,6 @@ export default function ESocialContent({ environment }: { environment: "producti
   const [empresas, setEmpresas] = useState<Empresa[]>([])
   const [empresaId, setEmpresaId] = useState<string>("")
   const [eventos, setEventos] = useState<EventoRow[]>([])
-  const [ativos, setAtivos] = useState<Record<string, number>>({})
   const [certValidade, setCertValidade] = useState<Record<string, string | null>>({})
   const [carregando, setCarregando] = useState(true)
 
@@ -164,7 +162,7 @@ export default function ESocialContent({ environment }: { environment: "producti
   const [ocupado, setOcupado] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
-    const [{ data: emps }, { data: evs }, { data: funcs }, { data: certs }] = await Promise.all([
+    const [{ data: emps }, { data: evs }, { data: certs }] = await Promise.all([
       db.from("empresas").select("id, razao_social, cnpj").order("razao_social"),
       db
         .from("esocial_eventos")
@@ -172,16 +170,12 @@ export default function ESocialContent({ environment }: { environment: "producti
           "id, tipo_evento, status, origem, created_at, updated_at, protocolo, recibo, mensagem_erro, empresa_id, funcionario_id, xml_envio, funcionario:funcionarios(nome, cpf)"
         )
         .order("created_at", { ascending: false }),
-      db.from("funcionarios").select("empresa_id, status").eq("status", "ativo"),
       db.from("company_certificates").select("company_id, certificate:certificates(valid_to)"),
     ])
     const lista = (emps || []) as Empresa[]
     setEmpresas(lista)
     setEmpresaId((atual) => atual || lista[0]?.id || "")
     setEventos((evs || []) as EventoRow[])
-    const cont: Record<string, number> = {}
-    for (const f of (funcs || []) as { empresa_id: string }[]) cont[f.empresa_id] = (cont[f.empresa_id] ?? 0) + 1
-    setAtivos(cont)
     // Validade mais longa entre os certificados vigentes de cada empresa
     const val: Record<string, string | null> = {}
     for (const c of (certs || []) as { company_id: string; certificate: { valid_to: string | null } | null }[]) {
@@ -195,6 +189,19 @@ export default function ESocialContent({ environment }: { environment: "producti
   useEffect(() => {
     carregar()
   }, [carregar])
+
+  // Atalhos do menu e da visão geral: ?situacao=erros abre a lista; ?novo=S-2220 (ou lote) abre o formulário
+  const parametros = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  useEffect(() => {
+    const situacao = parametros.get("situacao")
+    const abrir = parametros.get("novo")
+    if (GRUPOS.some((g) => g.id === situacao)) setGrupo(situacao as Grupo)
+    if (abrir && ["S-2240", "S-2220", "S-2221", "S-2210", "lote"].includes(abrir)) setNovo(abrir as typeof novo)
+    // Limpa o endereço para o mesmo atalho funcionar de novo e o F5 não reabrir o formulário
+    if (situacao || abrir) router.replace(pathname, { scroll: false })
+  }, [parametros, pathname, router])
 
   const empresa = empresas.find((e) => e.id === empresaId) ?? null
   const daEmpresa = useMemo(() => eventos.filter((e) => !empresaId || e.empresa_id === empresaId), [eventos, empresaId])
@@ -378,54 +385,23 @@ export default function ESocialContent({ environment }: { environment: "producti
         </DropdownMenu>
       </DashboardHeader>
 
-      {/* Empresa e condições de envio */}
-      <section className="bg-card border border-border rounded-xl shadow-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-4">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-10 h-10 rounded-lg bg-brand-soft text-brand-strong flex items-center justify-center shrink-0">
-            <Building2 className="w-5 h-5" strokeWidth={1.75} />
-          </div>
-          {empresas.length > 1 ? (
-            <Select value={empresaId} onValueChange={setEmpresaId}>
-              <SelectTrigger className="w-full max-w-md">
-                <SelectValue placeholder="Escolha a empresa" />
-              </SelectTrigger>
-              <SelectContent>
-                {empresas.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.razao_social}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      {/* Condições de envio */}
+      <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-2 text-sm transition-opacity", carregando && "opacity-0")}>
+        <span className="flex items-center gap-2">
+          <KeyRound className="w-4 h-4 text-muted-foreground" />
+          {certAte ? (
+            <span className="text-success font-medium">Certificado até {dataBR(certAte)}</span>
           ) : (
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground line-clamp-2">{empresa?.razao_social ?? (carregando ? "Carregando…" : "Nenhuma empresa")}</p>
-              {empresa && <p className="text-xs text-muted-foreground tabular-nums">CNPJ {empresa.cnpj}</p>}
-            </div>
+            <Link href="/dashboard/settings" className="text-destructive font-medium hover:underline">
+              Sem certificado ativo
+            </Link>
           )}
-        </div>
-        <div className={cn("grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-6 text-sm shrink-0 transition-opacity", carregando && "opacity-0")}>
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Funcionários ativos</span>
-            <span className="font-medium text-foreground tabular-nums">{(ativos[empresaId] ?? 0).toLocaleString("pt-BR")}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-muted-foreground" />
-            {certAte ? (
-              <span className="text-success font-medium">Certificado até {dataBR(certAte)}</span>
-            ) : (
-              <Link href="/dashboard/settings" className="text-destructive font-medium hover:underline">
-                Sem certificado ativo
-              </Link>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={cn("w-2 h-2 rounded-full", producao ? "bg-destructive" : "bg-info")} />
-            <span className={cn("font-medium", producao ? "text-destructive" : "text-info")}>{producao ? "Produção (oficial)" : "Produção restrita (testes)"}</span>
-          </div>
-        </div>
-      </section>
+        </span>
+        <span className="flex items-center gap-2">
+          <span className={cn("w-2 h-2 rounded-full", producao ? "bg-destructive" : "bg-info")} />
+          <span className={cn("font-medium", producao ? "text-destructive" : "text-info")}>{producao ? "Produção (oficial)" : "Produção restrita (testes)"}</span>
+        </span>
+      </div>
 
       {/* Situação dos eventos: também são os filtros */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

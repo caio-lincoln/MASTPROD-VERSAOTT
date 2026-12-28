@@ -3,11 +3,10 @@
 import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Plus, Search, AlertTriangle, Eye, Edit, Trash2, Building2, Filter } from "lucide-react"
+import { Plus, Search, AlertTriangle, Eye, Edit, Trash2 } from "lucide-react"
 import { Pagination } from "@/components/pagination"
 import { RiskModal } from "@/components/risk-modal"
 import { RiskDetailsModal } from "@/components/risk-details-modal"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { db } from "@/lib/data-client"
 import { DashboardHeader, ContentContainer, StatusBadge } from "@/components/visual-components"
@@ -35,7 +34,6 @@ const ITEMS_PER_PAGE = 10
 
 export default function RisksPage() {
   const [search, setSearch] = useState("")
-  const [selectedCompany, setSelectedCompany] = useState<string>("all")
   const [risks, setRisks] = useState<any[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [createModalOpen, setCreateModalOpen] = useState(false)
@@ -79,10 +77,9 @@ export default function RisksPage() {
     return risks.filter((r) => {
       const matchesSearch =
         r.name.toLowerCase().includes(search.toLowerCase()) || r.type.toLowerCase().includes(search.toLowerCase())
-      const matchesCompany = selectedCompany === "all" || r.companyId === selectedCompany
-      return matchesSearch && matchesCompany
+      return matchesSearch
     })
-  }, [risks, search, selectedCompany])
+  }, [risks, search])
 
   const totalPages = Math.ceil(filteredRisks.length / ITEMS_PER_PAGE)
 
@@ -93,11 +90,6 @@ export default function RisksPage() {
 
   const handleSearch = (value: string) => {
     setSearch(value)
-    setCurrentPage(1)
-  }
-
-  const handleCompanyFilter = (value: string) => {
-    setSelectedCompany(value)
     setCurrentPage(1)
   }
 
@@ -231,8 +223,8 @@ export default function RisksPage() {
   return (
     <div className="space-y-8 pb-10">
       <DashboardHeader 
-        title="Riscos Ocupacionais" 
-        subtitle="Identificação e controle de riscos"
+        title="Inventário de riscos" 
+        subtitle="Perigos de cada setor, severidade, probabilidade e medidas de controle"
       >
         <Button 
           onClick={() => setCreateModalOpen(true)}
@@ -254,20 +246,6 @@ export default function RisksPage() {
               className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/20 focus:border-primary transition-all duration-200"
             />
           </div>
-          <Select value={selectedCompany} onValueChange={handleCompanyFilter}>
-            <SelectTrigger className="w-full md:w-[250px] bg-card border-border text-foreground">
-              <Building2 className="w-4 h-4 mr-2 text-muted-foreground" />
-              <SelectValue placeholder="Filtrar por empresa" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover border-border text-popover-foreground">
-              <SelectItem value="all">Todas as empresas</SelectItem>
-              {companies.map((company) => (
-                <SelectItem key={company.id} value={company.id}>
-                  {company.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
         {loading ? (
@@ -294,9 +272,6 @@ export default function RisksPage() {
                     <div>
                       <h3 className="text-lg font-semibold text-foreground group-hover:text-primary transition-colors">{risk.name}</h3>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
-                        <Building2 className="w-3 h-3" />
-                        <span>{companies.find((c) => c.id === risk.companyId)?.name || ""}</span>
-                        <span className="w-1 h-1 rounded-full bg-border" />
                         <span>Setor: {risk.sector}</span>
                       </div>
                     </div>
@@ -348,6 +323,13 @@ export default function RisksPage() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {!loading && !error && !filteredRisks.length && (
+          <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+            <p className="text-sm font-medium text-foreground">Nenhum risco no inventário</p>
+            <p className="mt-1 text-sm text-muted-foreground">{risks.length ? "Ajuste a busca." : "Cadastre os perigos de cada setor; eles entram no PGR."}</p>
           </div>
         )}
 

@@ -3,12 +3,11 @@
 import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Plus, Search, Package, Calendar, Eye, Edit, XCircle, Building2, Filter } from "lucide-react"
+import { Plus, Search, Package, Calendar, Eye, Edit, XCircle } from "lucide-react"
 import { Pagination } from "@/components/pagination"
 import { PPEModal } from "@/components/ppe-modal"
 import { PPEDetailsModal } from "@/components/ppe-details-modal"
 import { PPECancelModal } from "@/components/ppe-cancel-modal"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { db } from "@/lib/data-client"
 import { DashboardHeader, ContentContainer, StatusBadge } from "@/components/visual-components"
 import { cn } from "@/lib/utils"
@@ -38,7 +37,6 @@ export default function PPEPage() {
   const [editingPPE, setEditingPPE] = useState<any | null>(null)
   const [detailsPPE, setDetailsPPE] = useState<any | null>(null)
   const [cancelPPE, setCancelPPE] = useState<any | null>(null)
-  const [selectedCompany, setSelectedCompany] = useState<string>("all")
   const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -77,10 +75,9 @@ export default function PPEPage() {
         item.name.toLowerCase().includes(search.toLowerCase()) ||
         item.ca.includes(search) ||
         item.type.toLowerCase().includes(search.toLowerCase())
-      const matchesCompany = selectedCompany === "all" || item.companyId === selectedCompany
-      return matchesSearch && matchesCompany
+      return matchesSearch
     })
-  }, [ppe, search, selectedCompany])
+  }, [ppe, search])
 
   const totalPages = Math.ceil(filteredPPE.length / ITEMS_PER_PAGE)
 
@@ -177,7 +174,7 @@ export default function PPEPage() {
     <div className="space-y-8 animate-in fade-in duration-500 pb-10">
       <DashboardHeader 
         title="EPIs" 
-        subtitle="Controle de Equipamentos de Proteção Individual"
+        subtitle="Equipamentos de proteção, validade do CA e estoque"
       >
         <Button 
           onClick={() => {
@@ -202,26 +199,6 @@ export default function PPEPage() {
               className="pl-10 bg-card border-border text-foreground placeholder:text-muted-foreground focus:ring-primary/50 focus:border-primary/50 transition-all duration-300"
             />
           </div>
-          <Select
-            value={selectedCompany}
-            onValueChange={(value) => {
-              setSelectedCompany(value)
-              setCurrentPage(1)
-            }}
-          >
-            <SelectTrigger className="w-full md:w-[250px] bg-card border-border text-foreground">
-              <Building2 className="w-4 h-4 mr-2 text-muted-foreground" />
-              <SelectValue placeholder="Filtrar por empresa" />
-            </SelectTrigger>
-            <SelectContent className="bg-card border-border text-popover-foreground">
-              <SelectItem value="all">Todas as empresas</SelectItem>
-              {companies.map((company) => (
-                <SelectItem key={company.id} value={company.id}>
-                  {company.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
         {loading ? (
@@ -251,11 +228,6 @@ export default function PPEPage() {
                         <span className="font-medium text-muted-foreground">CA: {item.ca}</span>
                         <span className="w-1 h-1 rounded-full bg-border" />
                         <span>{item.type}</span>
-                        <span className="w-1 h-1 rounded-full bg-border" />
-                        <div className="flex items-center gap-1">
-                          <Building2 className="w-3 h-3" />
-                          <span>{companies.find((c) => c.id === item.companyId)?.name || ""}</span>
-                        </div>
                       </div>
                     </div>
                   </div>

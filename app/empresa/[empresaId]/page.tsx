@@ -1,150 +1,279 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Users, FileClock, Send, AlertCircle, KeyRound, Download, Layers, CheckCircle2, MapPinned, FileText, CalendarClock, Stethoscope, FlaskConical, GraduationCap, HardHat, PackageMinus } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  CircleAlert,
+  CloudDownload,
+  FlaskConical,
+  GraduationCap,
+  HardHat,
+  Layers,
+  PackageMinus,
+  Send,
+  Stethoscope,
+  type LucideIcon,
+} from "lucide-react"
 import { painelEmpresas } from "@/lib/server/painel"
 import { alertasEmpresa, DIAS_ATENCAO, type ItemAlerta } from "@/lib/server/alertas"
-import { KpiCard, DashboardHeader } from "@/components/visual-components"
+import { cadastrosBase, eventosRecentes, type EventoRecente } from "@/lib/server/visao-geral"
+import { resumoDocumentos } from "@/lib/server/documentos"
+import { ambienteAtual } from "@/lib/esocial/events/common"
+import { diasDoCertificado, montarPendencias, type CadastrosBase, type Gravidade, type Pendencia } from "@/lib/pendencias"
+import { fmtCnpj, hrefDe } from "@/lib/navegacao"
+import { StatusBadge } from "@/components/visual-components"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 export const dynamic = "force-dynamic"
 
-const DIA = 24 * 60 * 60 * 1000
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "—")
+const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—")
 const num = (n: number) => n.toLocaleString("pt-BR")
+const CARTAO = "bg-card border border-border rounded-xl shadow-card"
 
 /** Visão geral de uma empresa (o acesso já foi conferido no layout). */
 export default async function EmpresaPage({ params }: { params: Promise<{ empresaId: string }> }) {
   const { empresaId } = await params
-  const [[e], alertas] = await Promise.all([painelEmpresas([empresaId]), alertasEmpresa(empresaId)])
+  const [[e], alertas, documentos, cadastros, recentes] = await Promise.all([
+    painelEmpresas([empresaId]),
+    alertasEmpresa(empresaId),
+    resumoDocumentos(empresaId),
+    cadastrosBase(empresaId),
+    eventosRecentes(empresaId),
+  ])
   if (!e) notFound()
   const base = `/empresa/${empresaId}`
+  const docs = documentos.filter((d) => !d.tipo.link)
+  const pendencias = montarPendencias(e, alertas.itens, docs.map((d) => ({ sigla: d.tipo.sigla, situacao: d.situacao })), cadastros)
+  const diasCert = diasDoCertificado(e.cert_valido_ate)
+  const producao = ambienteAtual().environment === "production"
 
-  const diasCert = e.cert_valido_ate ? Math.floor((new Date(e.cert_valido_ate).getTime() - Date.now()) / DIA) : null
-
-  const passos = [
-    {
-      feito: e.ativos > 0,
-      titulo: "Importar os funcionários do eSocial",
-      texto: e.ativos > 0 ? `${num(e.ativos)} funcionários ativos importados.` : "Baixe os eventos no portal do eSocial e importe o ZIP em Funcionários.",
-      href: `${base}/funcionarios`,
-      acao: "Ir para Funcionários",
-      icon: Download,
-    },
-    {
-      feito: e.ativos > 0 && e.sem_s2240 === 0,
-      titulo: "Gerar o S-2240 de quem ainda não tem",
-      texto: e.sem_s2240 > 0 ? `${num(e.sem_s2240)} vínculo(s) ativo(s) sem S-2240.` : "Todos os vínculos ativos já têm S-2240.",
-      href: `${base}/eventos`,
-      acao: "Gerar em lote",
-      icon: Layers,
-    },
-    {
-      feito: !!e.cert_valido_ate,
-      titulo: "Ter um certificado digital ativo",
-      texto: e.cert_valido_ate ? `Ativo até ${fmt(e.cert_valido_ate)}.` : "Cadastre o certificado A1 uma vez; vale até vencer.",
-      href: "/dashboard/settings",
-      acao: "Abrir Configurações",
-      icon: KeyRound,
-    },
-    {
-      feito: e.prontos === 0 && e.processados > 0,
-      titulo: "Enviar os eventos e acompanhar o retorno",
-      texto: e.prontos > 0 ? `${num(e.prontos)} evento(s) prontos para enviar.` : "Nenhum evento aguardando envio.",
-      href: `${base}/eventos`,
-      acao: "Ver eventos",
-      icon: Send,
-    },
-  ]
-
-  const atalhos = [
-    { href: `${base}/eventos`, titulo: "Eventos SST", texto: "Gerar, enviar e acompanhar", icon: FileText },
-    { href: `${base}/funcionarios`, titulo: "Funcionários", texto: "Trabalhadores e vínculos", icon: Users },
-    { href: `${base}/ambientes`, titulo: "Ambientes e responsáveis", texto: "Locais e responsáveis técnicos", icon: MapPinned },
-  ]
+  // Sem ASO válido = vencido ou nunca registrado; "vence em breve" ainda está coberto
+  const semAso = alertas.itens.filter((i) => i.categoria === "aso" && i.situacao !== "atencao").length
 
   return (
-    <div className="space-y-8">
-      <DashboardHeader title={e.razao_social} subtitle={`CNPJ ${e.cnpj}`} />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard title="Funcionários ativos" value={num(e.ativos)} icon={Users} description={`${num(e.vinculos)} vínculos ativos`} />
-        <KpiCard title="Vínculos sem S-2240" value={num(e.sem_s2240)} icon={FileClock} description="Precisam de evento de exposição" />
-        <KpiCard title="Prontos para enviar" value={num(e.prontos)} icon={Send} description={`${num(e.aguardando)} aguardando · ${num(e.processados)} processado(s)`} />
-        <KpiCard title="Com erro" value={num(e.com_erro)} icon={AlertCircle} description="Recusados pelo eSocial" />
-      </div>
-
-      <Vencimentos base={base} {...alertas} />
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <section className="xl:col-span-2 bg-card border border-border rounded-xl shadow-card">
-          <div className="px-6 py-4 border-b border-border">
-            <h2 className="text-base font-semibold text-foreground">Próximos passos</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Do cadastro até o envio ao eSocial</p>
-          </div>
-          <ol className="p-3 grid grid-cols-1 md:grid-cols-2 gap-1">
-            {passos.map((p, i) => {
-              const Icon = p.icon
-              return (
-                <li key={p.titulo} className="flex gap-3 rounded-lg p-3">
-                  <div
-                    className={cn(
-                      "w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold",
-                      p.feito ? "bg-success/10 text-success" : "bg-brand-soft text-brand-strong"
-                    )}
-                  >
-                    {p.feito ? <CheckCircle2 className="w-4 h-4" /> : i + 1}
-                  </div>
-                  <div className="min-w-0">
-                    <p className={cn("text-sm font-medium", p.feito ? "text-muted-foreground" : "text-foreground")}>{p.titulo}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{p.texto}</p>
-                    {!p.feito && (
-                      <Link href={p.href} className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-brand-strong hover:underline">
-                        <Icon className="w-3.5 h-3.5" /> {p.acao}
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
-
-        <section className="space-y-3">
-          <div className="bg-card border border-border rounded-xl shadow-card p-5">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <KeyRound className="w-4 h-4" />
-              <p className="text-sm font-medium">Certificado digital</p>
-            </div>
-            <p
-              className={cn(
-                "mt-2 text-lg font-semibold",
-                !e.cert_valido_ate ? "text-destructive" : diasCert !== null && diasCert <= 30 ? "text-warning" : "text-success"
-              )}
-            >
-              {e.cert_valido_ate ? (diasCert !== null && diasCert <= 30 ? `Vence em ${diasCert} dias` : `Ativo até ${fmt(e.cert_valido_ate)}`) : "Sem certificado"}
-            </p>
-            <Link href="/dashboard/settings" className="text-xs text-brand-strong hover:underline">
-              Gerenciar em Configurações
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground text-balance">{e.razao_social}</h1>
+          <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            <span className="tabular-nums">CNPJ {fmtCnpj(e.cnpj)}</span>
+            <Link href="/dashboard/settings" className="hover:underline">
+              Certificado:{" "}
+              <span className={cn("font-medium", diasCert === null ? "text-destructive" : diasCert <= 30 ? "text-warning" : "text-success")}>
+                {diasCert === null ? (e.cert_vencido_em ? `vencido em ${fmt(e.cert_vencido_em)}` : "não cadastrado") : `válido até ${fmt(e.cert_valido_ate)}`}
+              </span>
             </Link>
+            <span>
+              Envio: <span className={cn("font-medium", producao ? "text-destructive" : "text-info")}>{producao ? "produção (oficial)" : "produção restrita (testes)"}</span>
+            </span>
           </div>
-          {atalhos.map((a) => {
-            const Icon = a.icon
-            return (
-              <Link key={a.href} href={a.href} className="flex items-center gap-3 bg-card border border-border rounded-xl shadow-card p-4 hover:border-primary transition-colors">
-                <span className="w-9 h-9 rounded-lg bg-brand-soft text-brand-strong flex items-center justify-center shrink-0">
-                  <Icon className="w-[18px] h-[18px]" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground">{a.titulo}</span>
-                  <span className="block text-xs text-muted-foreground">{a.texto}</span>
-                </span>
-              </Link>
-            )
-          })}
-        </section>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={`${base}/funcionarios?importar=1`}>
+              <CloudDownload className="w-4 h-4" /> Importar do eSocial
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={`${base}/eventos?novo=S-2220`}>
+              <Stethoscope className="w-4 h-4" /> Registrar ASO
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href={`${base}/eventos?novo=lote`}>
+              <Layers className="w-4 h-4" /> S-2240 em lote
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <section aria-label="Situação da empresa" className={cn(CARTAO, "grid overflow-hidden md:grid-cols-3 md:divide-x max-md:divide-y divide-border")}>
+        <Cobertura href={`${base}/eventos`} titulo="Vínculos com S-2240 gerado" textoOk={e.prontos ? `Todos gerados, ${num(e.prontos)} por enviar` : "Todos gerados"} feitos={e.vinculos - e.sem_s2240} total={e.vinculos} falta={e.sem_s2240} />
+        <Cobertura href={`${base}/funcionarios`} titulo="Funcionários com ASO em dia" feitos={e.ativos - semAso} total={e.ativos} falta={semAso} />
+        <Cobertura
+          href={`${base}/documentos`}
+          titulo="Documentos emitidos"
+          feitos={docs.filter((d) => d.situacao === "emitido" || d.situacao === "vencendo").length}
+          total={docs.filter((d) => d.situacao !== "nao_criado").length}
+          vazio="Nenhum documento criado"
+          falta={docs.filter((d) => d.situacao === "rascunho" || d.situacao === "vencido").length}
+          textoFalta="em rascunho ou vencidos"
+        />
+      </section>
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+        <div className="space-y-6 xl:col-span-2">
+          <Pendencias itens={pendencias} empresaId={empresaId} />
+          <Vencimentos base={base} {...alertas} />
+        </div>
+        <div className="space-y-6">
+          <Envios base={base} prontos={e.prontos} aguardando={e.aguardando} erros={e.com_erro} processados={e.processados} recentes={recentes} />
+          <Cadastros base={base} ativos={e.ativos} c={cadastros} />
+        </div>
       </div>
     </div>
+  )
+}
+
+function Cobertura({ href, titulo, feitos, total, falta, textoFalta = "pendentes", textoOk = "Tudo em dia", vazio = "Nenhum funcionário ativo" }: { href: string; titulo: string; feitos: number; total: number; falta: number; textoFalta?: string; textoOk?: string; vazio?: string }) {
+  const pct = total ? Math.floor((Math.max(0, feitos) / total) * 100) : 0
+  return (
+    <Link href={href} className="group p-5 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+      <p className="flex items-center justify-between text-sm font-medium text-muted-foreground">
+        {titulo}
+        <ChevronRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+      </p>
+      <p className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+        <span className="text-[28px] font-semibold leading-tight tracking-tight text-foreground">{num(Math.max(0, feitos))}</span>
+        <span className="text-sm text-muted-foreground">de {num(total)}</span>
+      </p>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+        <div className={cn("h-full rounded-full", pct === 100 ? "bg-success" : "bg-brand")} style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">{!total ? vazio : falta ? `${num(falta)} ${textoFalta}` : textoOk}</p>
+    </Link>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Pendências
+// ---------------------------------------------------------------------------
+
+const GRAVIDADE: Record<Gravidade, { icon: LucideIcon; cor: string; rotulo: string }> = {
+  critica: { icon: CircleAlert, cor: "text-destructive", rotulo: "Urgente" },
+  atencao: { icon: AlertTriangle, cor: "text-warning", rotulo: "Atenção" },
+  rotina: { icon: Send, cor: "text-info", rotulo: "Rotina" },
+}
+
+function Pendencias({ itens, empresaId }: { itens: Pendencia[]; empresaId: string }) {
+  return (
+    <section className={CARTAO}>
+      <div className="border-b border-border px-5 py-4">
+        <h2 className="text-base font-semibold text-foreground">O que precisa ser feito</h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">Do mais urgente para o menos urgente</p>
+      </div>
+      {!itens.length ? (
+        <p className="flex items-center gap-2 px-5 py-6 text-sm text-muted-foreground">
+          <CheckCircle2 className="h-4 w-4 text-success" /> Nenhuma pendência nesta empresa.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {itens.map((p) => {
+            const g = GRAVIDADE[p.gravidade]
+            const Icon = g.icon
+            return (
+              <li key={p.id} className="flex items-center gap-3 px-5 py-3">
+                <Icon className={cn("h-[18px] w-[18px] shrink-0", g.cor)} strokeWidth={1.9} role="img" aria-label={g.rotulo} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">{p.titulo}</p>
+                  <p className="text-xs text-muted-foreground">{p.texto}</p>
+                </div>
+                <Button asChild size="sm" variant="outline" className="shrink-0">
+                  <Link href={p.destino.startsWith("#") ? p.destino : (hrefDe(p.destino, empresaId) ?? "#")}>{p.acao}</Link>
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Envios ao eSocial e cadastros
+// ---------------------------------------------------------------------------
+
+const STATUS: Record<string, { texto: string; tipo: "success" | "warning" | "error" | "info" | "default" }> = {
+  pendente: { texto: "A enviar", tipo: "warning" },
+  rascunho: { texto: "Rascunho", tipo: "default" },
+  validado: { texto: "A enviar", tipo: "warning" },
+  enviado: { texto: "Aguardando", tipo: "info" },
+  processando: { texto: "Aguardando", tipo: "info" },
+  processado: { texto: "Processado", tipo: "success" },
+  erro: { texto: "Com erro", tipo: "error" },
+  rejeitado: { texto: "Recusado", tipo: "error" },
+  excluido: { texto: "Excluído", tipo: "default" },
+  retificado: { texto: "Substituído", tipo: "default" },
+}
+
+function Envios({ base, prontos, aguardando, erros, processados, recentes }: { base: string; prontos: number; aguardando: number; erros: number; processados: number; recentes: EventoRecente[] }) {
+  const etapas = [
+    { situacao: "prontos", titulo: "A enviar", valor: prontos, cor: "text-warning" },
+    { situacao: "aguardando", titulo: "Aguardando", valor: aguardando, cor: "text-info" },
+    { situacao: "processados", titulo: "Processados", valor: processados, cor: "text-success" },
+    { situacao: "erros", titulo: "Com erro", valor: erros, cor: "text-destructive" },
+  ]
+  return (
+    <section className={cn(CARTAO, "overflow-hidden")}>
+      <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <h2 className="text-base font-semibold text-foreground">Envios ao eSocial</h2>
+        <Link href={`${base}/relatorios`} className="text-xs font-medium text-brand-strong hover:underline">
+          Relatório
+        </Link>
+      </div>
+      <ul className="grid grid-cols-4 divide-x divide-border border-b border-border">
+        {etapas.map((x) => (
+          <li key={x.situacao}>
+            <Link href={`${base}/eventos?situacao=${x.situacao}`} className="flex h-full flex-col-reverse justify-end px-1 py-3 text-center outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <span className="text-[11px] leading-4 text-muted-foreground">{x.titulo}</span>
+              <span className={cn("text-xl font-semibold tabular-nums", x.valor ? x.cor : "text-muted-foreground")}>{num(x.valor)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {!recentes.length ? (
+        <p className="px-5 py-5 text-sm text-muted-foreground">Nenhum evento gerado na plataforma ainda.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {recentes.map((r) => {
+            const s = STATUS[r.status] ?? { texto: r.status, tipo: "default" as const }
+            return (
+              <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-foreground">{r.nome ?? "Empresa"}</p>
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    {r.tipo_evento}, {fmt(r.quando)}
+                  </p>
+                </div>
+                <StatusBadge status={s.texto} type={s.tipo} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Cadastros({ base, ativos, c }: { base: string; ativos: number; c: CadastrosBase }) {
+  const linhas: [string, string, number][] = [
+    ["funcionarios", "Funcionários ativos", ativos],
+    ["ambientes", "Ambientes de trabalho", c.ambientes],
+    ["ambientes", "Responsáveis técnicos", c.responsaveis],
+    ["ghe", "GHE", c.ghes],
+    ["riscos", "Riscos no inventário", c.riscos],
+    ["saude", "Médicos", c.medicos],
+    ["treinamentos", "Treinamentos", c.treinamentos],
+    ["epis", "EPIs", c.epis],
+  ]
+  return (
+    <section className={cn(CARTAO, "overflow-hidden")}>
+      <h2 className="border-b border-border px-5 py-4 text-base font-semibold text-foreground">Cadastros</h2>
+      <ul className="py-1.5">
+        {linhas.map(([sub, rotulo, valor]) => (
+          <li key={rotulo}>
+            <Link href={`${base}/${sub}`} className="flex items-center justify-between px-5 py-2 text-sm outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <span className="text-foreground">{rotulo}</span>
+              {valor ? <span className="font-medium tabular-nums text-foreground">{num(valor)}</span> : <span className="text-xs text-brand-strong">Cadastrar</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -173,19 +302,19 @@ const ROTULO: Record<ItemAlerta["situacao"], { texto: (i: ItemAlerta) => string;
 function Vencimentos({ base, itens, vencidos, atencao, semRegistro }: { base: string } & Awaited<ReturnType<typeof alertasEmpresa>>) {
   const grupos = CATEGORIAS.map((c) => ({ ...c, itens: itens.filter((i) => i.categoria === c.id) })).filter((g) => g.itens.length)
   return (
-    <section className="bg-card border border-border rounded-xl shadow-card">
-      <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+    <section id="vencimentos" className="scroll-mt-6 bg-card border border-border rounded-xl shadow-card">
+      <div className="px-5 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
         <div>
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
             <CalendarClock className="w-4 h-4 text-muted-foreground" /> Vencimentos
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            ASO, exame toxicológico, treinamentos e EPIs vencidos ou que vencem nos próximos {DIAS_ATENCAO} dias
+            Exames, treinamentos e EPIs, até {DIAS_ATENCAO} dias à frente
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-medium">
-          <span className={cn("rounded-full px-2.5 py-1", ROTULO.vencido.classe)}>{num(vencidos)} vencido(s)</span>
-          <span className={cn("rounded-full px-2.5 py-1", ROTULO.atencao.classe)}>{num(atencao)} em {DIAS_ATENCAO} dias</span>
+          {vencidos > 0 && <span className={cn("rounded-full px-2.5 py-1", ROTULO.vencido.classe)}>{num(vencidos)} {vencidos === 1 ? "vencido" : "vencidos"}</span>}
+          {atencao > 0 && <span className={cn("rounded-full px-2.5 py-1", ROTULO.atencao.classe)}>{num(atencao)} a vencer ou repor</span>}
           {semRegistro > 0 && <span className={cn("rounded-full px-2.5 py-1", ROTULO.sem_registro.classe)}>{num(semRegistro)} sem ASO</span>}
         </div>
       </div>
@@ -194,7 +323,7 @@ function Vencimentos({ base, itens, vencidos, atencao, semRegistro }: { base: st
           <CheckCircle2 className="w-4 h-4 text-success" /> Nada vencido nem vencendo nos próximos {DIAS_ATENCAO} dias.
         </p>
       ) : (
-        <div className="p-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="p-3 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
           {grupos.map((g) => {
             const Icon = g.icon
             const resto = g.itens.length - POR_CATEGORIA

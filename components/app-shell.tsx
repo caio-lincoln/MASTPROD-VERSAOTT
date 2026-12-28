@@ -2,10 +2,16 @@
 
 import type React from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { getCurrentUser, signOut } from "@/lib/auth-client"
-import { Sidebar, itemAtivo, type EmpresaResumo } from "@/components/sidebar"
-import { LogOut, Menu, KeyRound, UserCog, ChevronDown } from "lucide-react"
+import { BrandLogo } from "@/components/brand-logo"
+import { AbasDaArea, MenuCentral } from "@/components/navegacao/menu-central"
+import { MenuCelular } from "@/components/navegacao/menu-celular"
+import { SeletorEmpresa } from "@/components/navegacao/seletor-empresa"
+import { BuscaRapida } from "@/components/navegacao/busca-rapida"
+import type { Contadores, EmpresaResumo } from "@/lib/navegacao"
+import { LogOut, Menu, KeyRound, UserCog, Search } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,7 +37,7 @@ function lerUltima(): string | null {
 }
 
 /**
- * Estrutura das telas logadas: menu lateral com seletor de empresa, cabeçalho e conteúdo.
+ * Estrutura das telas logadas: barra com empresa, busca e conta; menu central; conteúdo.
  * Dentro de /empresa/[id] a empresa vem da rota (já conferida no servidor); nas telas gerais
  * o menu aponta para a última empresa usada.
  */
@@ -42,6 +48,8 @@ export function AppShell({ empresa, children }: { empresa?: EmpresaResumo | null
   const [trocarSenha, setTrocarSenha] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [menuAberto, setMenuAberto] = useState(false)
+  const [buscaAberta, setBuscaAberta] = useState(false)
+  const [contadores, setContadores] = useState<{ empresaId: string; valores: Contadores } | null>(null)
   const [empresas, setEmpresas] = useState<EmpresaResumo[]>(empresa ? [empresa] : [])
   const [ultimaId, setUltimaId] = useState<string | null>(null)
 
@@ -83,16 +91,31 @@ export function AppShell({ empresa, children }: { empresa?: EmpresaResumo | null
     router.push("/login")
   }
 
+  // Empresa do menu: a da rota; nas telas gerais, a última usada (ou a única)
+  const empresaMenu =
+    empresa ?? empresas.find((e) => e.id === ultimaId) ?? (empresas.length === 1 ? empresas[0] : null)
+  const empresaMenuId = empresaMenu?.id ?? null
+
+  // Números do menu: atualizados a cada troca de tela ou de empresa
+  useEffect(() => {
+    if (!empresaMenuId) return
+    const ctrl = new AbortController()
+    fetch(`/api/empresas/${empresaMenuId}/resumo`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => b && setContadores({ empresaId: empresaMenuId, valores: b.contadores }))
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [empresaMenuId, pathname])
+
+  const abrirMenu = useCallback((v: boolean) => setMenuAberto(v), [])
+
   if (isLoading) {
     return <div className="h-screen w-screen flex items-center justify-center bg-background text-muted-foreground text-sm">Carregando…</div>
   }
   if (!user) return null
 
-  // Empresa do menu: a da rota; nas telas gerais, a última usada (ou a única)
-  const empresaMenu =
-    empresa ?? empresas.find((e) => e.id === ultimaId) ?? (empresas.length === 1 ? empresas[0] : null)
-
-  const atual = itemAtivo(pathname, empresaMenu?.id ?? null)
+  const isAdmin = user.role === "admin"
+  const numeros = contadores?.empresaId === empresaMenuId ? contadores.valores : null
   const iniciais = user.name
     .split(/\s+/)
     .filter(Boolean)
@@ -101,63 +124,81 @@ export function AppShell({ empresa, children }: { empresa?: EmpresaResumo | null
     .join("")
 
   return (
-    <div className="app-shell flex h-screen bg-background overflow-hidden">
-      <Sidebar empresas={empresas} empresaAtual={empresaMenu} isAdmin={user.role === "admin"} mobileOpen={menuAberto} onMobileClose={() => setMenuAberto(false)} />
+    <div className="app-shell flex h-dvh flex-col overflow-hidden bg-background">
+      <header className="no-print relative z-40 shrink-0">
+        <div className="bg-sidebar">
+          <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-2 px-3 sm:px-6 lg:gap-4 lg:px-8">
+            <button
+              className="shrink-0 rounded-lg p-2 text-sidebar-foreground outline-none hover:bg-sidebar-accent hover:text-white focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+              aria-label="Abrir menu"
+              onClick={() => setMenuAberto(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link href="/dashboard" aria-label="MASTPROD, todas as empresas" className="hidden shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring sm:block">
+              <BrandLogo variant="white-short" width={126} height={29} />
+            </Link>
+            <span className="hidden h-6 w-px shrink-0 bg-sidebar-border sm:block" aria-hidden />
+            <div className="flex min-w-0 flex-1">
+              <SeletorEmpresa empresas={empresas} atual={empresaMenu} />
+            </div>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="no-print h-16 shrink-0 bg-card/80 backdrop-blur border-b border-border px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-          <Button variant="ghost" size="icon" className="lg:hidden -ml-2 shrink-0" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>
-            <Menu className="w-5 h-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-foreground truncate">
-              {atual?.label ?? "MASTPROD SST"}
-              {empresa && <span className="font-normal text-muted-foreground"> · {empresa.razao_social}</span>}
-            </p>
-            {atual?.description && <p className="text-xs text-muted-foreground truncate hidden sm:block">{atual.description}</p>}
-          </div>
+            <button
+              onClick={() => setBuscaAberta(true)}
+              className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm text-sidebar-foreground outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-ring md:w-60 md:bg-sidebar-accent md:px-3"
+              aria-label="Buscar tela, funcionário ou empresa"
+            >
+              <Search className="h-[18px] w-[18px] md:h-4 md:w-4" />
+              <span className="hidden flex-1 text-left md:block">Buscar</span>
+              <kbd className="hidden font-sans text-xs md:block">Ctrl K</kbd>
+            </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 rounded-lg pl-2 pr-1 sm:pl-3 py-1 hover:bg-accent transition-colors" aria-label="Minha conta">
-                <span className="text-right hidden sm:block leading-tight">
-                  <span className="block text-sm font-medium text-foreground">{user.name}</span>
-                  <span className="block text-xs text-muted-foreground">{user.email}</span>
-                </span>
-                <span className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-primary outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+                  aria-label={`Minha conta: ${user.name}`}
+                >
                   {iniciais || "U"}
-                </span>
-                <ChevronDown className="w-4 h-4 text-muted-foreground hidden sm:block" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuLabel className="font-normal">
-                <span className="block text-sm font-medium text-foreground truncate">{user.name}</span>
-                <span className="block text-xs text-muted-foreground truncate">{user.email}</span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setTrocarSenha(true)}>
-                <KeyRound className="w-4 h-4" /> Trocar minha senha
-              </DropdownMenuItem>
-              {user.role === "admin" && (
-                <DropdownMenuItem onClick={() => router.push("/dashboard/usuarios")}>
-                  <UserCog className="w-4 h-4" /> Usuários e acessos
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={8} className="w-60">
+                <DropdownMenuLabel className="font-normal">
+                  <span className="block text-sm font-medium text-foreground truncate">{user.name}</span>
+                  <span className="block text-xs text-muted-foreground truncate">{user.email}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setTrocarSenha(true)}>
+                  <KeyRound className="w-4 h-4" /> Trocar minha senha
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
-                <LogOut className="w-4 h-4" /> Sair
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
+                {isAdmin && (
+                  <DropdownMenuItem onClick={() => router.push("/dashboard/usuarios")}>
+                    <UserCog className="w-4 h-4" /> Usuários e acessos
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
+                  <LogOut className="w-4 h-4" /> Sair
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+        <div className="hidden border-b border-border bg-card lg:block">
+          <MenuCentral empresa={empresaMenu} contadores={numeros} isAdmin={isAdmin} />
+        </div>
+      </header>
 
-        <TrocarSenha aberto={trocarSenha} onFechar={() => setTrocarSenha(false)} />
+      <MenuCelular aberto={menuAberto} onAbertoChange={abrirMenu} empresa={empresaMenu} contadores={numeros} isAdmin={isAdmin} />
+      <BuscaRapida aberta={buscaAberta} onAbertaChange={setBuscaAberta} empresa={empresaMenu} empresas={empresas} isAdmin={isAdmin} />
+      <TrocarSenha aberto={trocarSenha} onFechar={() => setTrocarSenha(false)} />
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">{children}</div>
-        </main>
-      </div>
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <AbasDaArea empresaId={empresaMenuId} isAdmin={isAdmin} />
+          {children}
+        </div>
+      </main>
     </div>
   )
 }

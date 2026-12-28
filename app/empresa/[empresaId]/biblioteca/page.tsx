@@ -9,7 +9,6 @@ import {
   FileText, 
   Download, 
   Eye, 
-  Building2, 
   Filter, 
   MoreVertical, 
   Trash2, 
@@ -57,7 +56,6 @@ export default function LibraryPage() {
   const [viewingDocument, setViewingDocument] = useState<any | null>(null)
   
   // Filters State
-  const [selectedCompany, setSelectedCompany] = useState<string>("all")
   const [selectedType, setSelectedType] = useState<string>("all")
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   
@@ -120,13 +118,12 @@ export default function LibraryPage() {
         d.category.toLowerCase().includes(search.toLowerCase()) ||
         (d.tags && d.tags.some((tag: string) => tag.toLowerCase().includes(search.toLowerCase())))
       
-      const matchesCompany = selectedCompany === "all" || d.companyId === selectedCompany
       const matchesType = selectedType === "all" || d.type === selectedType
       const matchesCategory = selectedCategory === "all" || d.category === selectedCategory
 
-      return matchesSearch && matchesCompany && matchesType && matchesCategory
+      return matchesSearch && matchesType && matchesCategory
     })
-  }, [documents, search, selectedCompany, selectedType, selectedCategory])
+  }, [documents, search, selectedType, selectedCategory])
 
   const totalPages = Math.ceil(filteredDocuments.length / ITEMS_PER_PAGE)
 
@@ -137,11 +134,6 @@ export default function LibraryPage() {
 
   const handleSearch = (value: string) => {
     setSearch(value)
-    setCurrentPage(1)
-  }
-
-  const handleCompanyChange = (value: string) => {
-    setSelectedCompany(value)
     setCurrentPage(1)
   }
 
@@ -221,8 +213,8 @@ export default function LibraryPage() {
   return (
     <div className="space-y-6">
       <DashboardHeader
-        title="Biblioteca Digital"
-        subtitle="Documentos e normas de segurança"
+        title="Biblioteca"
+        subtitle="Arquivos, normas e modelos guardados para a empresa"
       >
         <Button
           onClick={() => setUploadModalOpen(true)}
@@ -238,10 +230,10 @@ export default function LibraryPage() {
         <div className="mb-6 p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-2 mb-4">
             <Filter className="w-5 h-5 text-muted-foreground" />
-            <span className="text-sm font-medium text-foreground">Filtros Avançados</span>
+            <span className="text-sm font-medium text-foreground">Filtros</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -250,23 +242,6 @@ export default function LibraryPage() {
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-10 bg-card border-border text-foreground focus-visible:ring-primary/50 transition-colors duration-200"
               />
-            </div>
-
-            <div className="relative">
-              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
-              <Select value={selectedCompany} onValueChange={handleCompanyChange}>
-                <SelectTrigger className="pl-10 bg-card border-border text-foreground focus:ring-primary/50 focus:border-primary/50">
-                  <SelectValue placeholder="Filtrar por Empresa" />
-                </SelectTrigger>
-                <SelectContent className="bg-card border-border">
-                  <SelectItem value="all">Todas as Empresas</SelectItem>
-                  {companies.map((company) => (
-                    <SelectItem key={company.id} value={company.id}>
-                      {company.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             <Select value={selectedType} onValueChange={handleTypeFilter}>
@@ -300,12 +275,9 @@ export default function LibraryPage() {
         </div>
 
         {/* Results Info */}
-        <div className="mb-4 flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">Exibindo documentos de:</span>
-          <span className="text-sm font-medium text-primary">
-            {filteredDocuments.length} documentos encontrados
-          </span>
-        </div>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {filteredDocuments.length} {filteredDocuments.length === 1 ? "documento encontrado" : "documentos encontrados"}
+        </p>
 
         {/* Documents Grid */}
         {filteredDocuments.length > 0 ? (
@@ -356,12 +328,6 @@ export default function LibraryPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-muted-foreground mt-4 pt-4 border-t border-border">
-                  <div className="flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5" />
-                    <span className="truncate max-w-[120px]" title={doc.companyName}>
-                      {doc.companyName}
-                    </span>
-                  </div>
                   <div className="flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     <span>{doc.date}</span>

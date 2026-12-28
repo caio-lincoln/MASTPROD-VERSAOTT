@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Plus, Search, Eye, Edit, Trash2, Building2, Download, CloudDownload } from "lucide-react"
@@ -74,6 +75,22 @@ export default function EmployeesPage() {
   const [importOpen, setImportOpen] = useState(false)
   const [buscandoEsocial, setBuscandoEsocial] = useState<any | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+
+  // Atalhos: ?importar=1 abre a importação; ?busca=nome vem da busca rápida (inclui inativos)
+  const parametros = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  useEffect(() => {
+    const busca = parametros.get("busca")
+    const importar = parametros.get("importar")
+    if (busca) {
+      setSearch(busca)
+      setStatusFilter("todos")
+      setCurrentPage(1)
+    }
+    if (importar) setImportOpen(true)
+    if (busca || importar) router.replace(pathname, { scroll: false })
+  }, [parametros, pathname, router])
 
   useEffect(() => {
     const load = async () => {
@@ -191,7 +208,7 @@ export default function EmployeesPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader title="Funcionários" subtitle="Trabalhadores das empresas, com vínculos e matrículas vindos do eSocial.">
+      <DashboardHeader title="Funcionários" subtitle="Trabalhadores da empresa, com vínculos e matrículas vindos do eSocial.">
         <Button variant="outline" onClick={() => setImportOpen(true)}>
           <Download className="w-4 h-4" />
           Importar do eSocial

@@ -1,212 +1,95 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Search, BookOpen, MessageCircle, Mail, Phone, FileText, Video, LifeBuoy, ExternalLink } from "lucide-react"
 import Link from "next/link"
+import { Mail, MessageCircle } from "lucide-react"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { DashboardHeader } from "@/components/visual-components"
+import { EMAIL, TELEFONE, WHATSAPP_URL } from "@/components/site/contato"
+import { GRUPOS, VISAO_GERAL, type ItemNav } from "@/lib/navegacao"
+
+const PASSOS: { titulo: string; texto: string; onde: string }[] = [
+  { titulo: "Cadastre a empresa", texto: "Informe o CNPJ e os dados do empregador.", onde: "Administração > Cadastro de empresas" },
+  { titulo: "Cadastre o certificado digital", texto: "Envie o arquivo A1 (.pfx ou .p12) da empresa ou use a procuração eletrônica.", onde: "Administração > Certificados digitais" },
+  { titulo: "Importe os funcionários", texto: "Baixe os eventos no portal do eSocial e importe o arquivo ZIP.", onde: "Pessoas > Importar do eSocial" },
+  { titulo: "Monte os ambientes e os GHEs", texto: "Cadastre os locais, quem assina os registros e os cargos com a mesma exposição.", onde: "Riscos e ambientes" },
+  { titulo: "Gere os eventos", texto: "Use o S-2240 em lote para vários trabalhadores e registre ASO, toxicológico e CAT.", onde: "eSocial > Novo evento" },
+  { titulo: "Envie e consulte o retorno", texto: "Transmita os prontos e, minutos depois, consulte os que aguardam retorno.", onde: "eSocial > Prontos para enviar" },
+]
+
+const PERGUNTAS: [string, string][] = [
+  ["Um evento foi recusado. E agora?", "Abra eSocial > Com erro e clique no nome do trabalhador para ler a mensagem do eSocial. Corrija o cadastro indicado, gere o XML de novo e envie."],
+  ["O S-2240 pode ser enviado antes da admissão?", "Não. O eSocial só aceita o S-2240 se já tiver recebido o S-1000 do empregador e o vínculo do trabalhador (S-2200 ou S-2300). A matrícula precisa ser idêntica à informada na admissão."],
+  ["Como os vencimentos são calculados?", "O ASO usa a data do próximo exame ou, sem ela, um ano após o último. O toxicológico usa 30 meses. Treinamentos usam a validade do certificado e EPIs, a validade do CA. A visão geral mostra o que venceu e o que vence nos próximos 30 dias."],
+  ["Como troco de empresa sem sair da tela?", "Clique no nome da empresa, no topo. A mesma tela abre com os dados da empresa escolhida."],
+  ["Tem um jeito mais rápido de achar um funcionário?", "Aperte Ctrl+K em qualquer tela e digite parte do nome ou do CPF. A mesma busca encontra telas e empresas."],
+]
+
+const telas = (itens: ItemNav[]) => itens.filter((i) => !i.destino.includes("?"))
 
 export default function HelpPage() {
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Central de Ajuda</h1>
-        <p className="text-muted-foreground">
-          Encontre respostas, tutoriais e entre em contato com nosso suporte técnico.
-        </p>
-      </div>
-
-      {/* Search Section */}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-muted-foreground" />
+    <div>
+      <DashboardHeader title="Ajuda" subtitle="Do cadastro da empresa ao envio dos eventos, e onde fica cada coisa." />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <section className="rounded-xl border border-border bg-card shadow-card">
+            <h2 className="border-b border-border px-5 py-4 text-base font-semibold">Primeiros passos em uma empresa</h2>
+            <ol className="divide-y divide-border">
+              {PASSOS.map((p, i) => (
+                <li key={p.titulo} className="flex gap-4 px-5 py-3.5">
+                  <span className="w-4 shrink-0 text-sm font-semibold tabular-nums text-brand-strong">{i + 1}</span>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{p.titulo}</p>
+                    <p className="text-sm text-muted-foreground">{p.texto}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">No menu: {p.onde}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="rounded-xl border border-border bg-card px-5 pb-2 pt-4 shadow-card">
+            <h2 className="text-base font-semibold">Perguntas frequentes</h2>
+            <Accordion type="single" collapsible className="w-full">
+              {PERGUNTAS.map(([p, r]) => (
+                <AccordionItem key={p} value={p}>
+                  <AccordionTrigger className="text-left text-foreground">{p}</AccordionTrigger>
+                  <AccordionContent className="max-w-prose text-muted-foreground">{r}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
         </div>
-        <Input 
-          type="text" 
-          placeholder="Busque por dúvidas, tutoriais ou códigos de erro..." 
-          className="pl-10 h-12 bg-card border-border text-foreground focus-visible:ring-primary/50"
-        />
-      </div>
-
-      {/* Quick Access Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { 
-            title: "Documentação", 
-            icon: BookOpen, 
-            desc: "Manuais e guias completos", 
-            href: "/dashboard/library",
-            color: "text-muted-foreground", 
-            bg: "bg-muted",
-            border: "border-border"
-          },
-          { 
-            title: "Vídeo Aulas", 
-            icon: Video, 
-            desc: "Tutoriais passo a passo", 
-            href: "#",
-            color: "text-muted-foreground", 
-            bg: "bg-muted",
-            border: "border-border"
-          },
-          { 
-            title: "Chamados", 
-            icon: LifeBuoy, 
-            desc: "Acompanhe suas solicitações", 
-            href: "#",
-            color: "text-muted-foreground", 
-            bg: "bg-muted",
-            border: "border-border"
-          },
-          { 
-            title: "Chat Online", 
-            icon: MessageCircle, 
-            desc: "Fale com um atendente", 
-            href: "#",
-            color: "text-muted-foreground", 
-            bg: "bg-muted",
-            border: "border-border"
-          },
-        ].map((item, index) => {
-          const Icon = item.icon
-          return (
-            <Link key={index} href={item.href} className="block group">
-              <Card className="h-full bg-card border-border hover:border-primary/20 transition-all hover:bg-muted">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-foreground group-hover:text-primary">
-                    {item.title}
-                  </CardTitle>
-                  <div className={`p-2 rounded-lg ${item.bg} ${item.border} border`}>
-                    <Icon className={`h-4 w-4 ${item.color}`} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xs text-muted-foreground group-hover:text-muted-foreground">
-                    {item.desc}
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          )
-        })}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* FAQ Section */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-card border-border shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-xl text-foreground">Perguntas Frequentes</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Respostas rápidas para as dúvidas mais comuns dos usuários.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="item-1">
-                  <AccordionTrigger className="text-foreground">Como cadastrar um novo Certificado Digital A1?</AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground">
-                    Para cadastrar um novo certificado, acesse <strong>Configurações &gt; Certificados</strong>. Clique em "Novo Certificado", faça o upload do arquivo .pfx e insira a senha. O sistema validará automaticamente a data de expiração e o CNPJ vinculado.
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-2">
-                  <AccordionTrigger className="text-foreground">O que fazer em caso de erro no envio do eSocial?</AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground">
-                    Verifique a mensagem de erro retornada pelo governo na aba <strong>eSocial &gt; Histórico de Envios</strong>. Erros comuns incluem dados cadastrais divergentes ou instabilidade no servidor do governo. Consulte nossa documentação para códigos de erro específicos.
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-3">
-                  <AccordionTrigger className="text-foreground">Como funciona o monitoramento de riscos?</AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground">
-                    O módulo de Riscos permite cadastrar agentes nocivos e vinculá-los aos GHEs (Grupos Homogêneos de Exposição). As informações alimentam automaticamente os eventos S-2240 do eSocial.
-                  </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="item-4">
-                  <AccordionTrigger className="text-foreground">Posso importar dados de planilhas?</AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground">
-                    Sim, suportamos importação de funcionários e cargos via planilha CSV padrão. Acesse a área de importação no módulo correspondente para baixar o modelo.
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="text-xl text-foreground">Tutoriais em Destaque</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              {[
-                "Primeiros passos no sistema Mastprod",
-                "Configurando o envio automático do eSocial",
-                "Gerenciando EPIs e vencimentos",
-                "Relatórios de absenteísmo e afastamentos"
-              ].map((tutorial, i) => (
-                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted border border-border hover:border-primary/30 transition-colors group cursor-pointer">
-                  <div className="flex items-center gap-3">
-                    <FileText className="h-4 w-4 text-primary" />
-                    <span className="text-sm text-muted-foreground group-hover:text-primary transition-colors">{tutorial}</span>
-                  </div>
-                  <ExternalLink className="h-3 w-3 text-muted-foreground group-hover:text-primary transition-colors" />
+        <div className="space-y-6">
+          <section className="rounded-xl border border-border bg-card p-5 shadow-card">
+            <h2 className="text-base font-semibold">Onde fica cada coisa</h2>
+            <dl className="mt-3 space-y-3 text-sm">
+              <div>
+                <dt className="font-medium text-foreground">{VISAO_GERAL.label}</dt>
+                <dd className="text-muted-foreground">{VISAO_GERAL.descricao}</dd>
+              </div>
+              {GRUPOS.map((g) => (
+                <div key={g.id}>
+                  <dt className="font-medium text-foreground">{g.label}</dt>
+                  <dd className="text-muted-foreground">{telas(g.itens).map((i) => i.label).join(", ")}</dd>
                 </div>
               ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Contact Sidebar */}
-        <div className="space-y-6">
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="text-lg text-foreground">Canais de Atendimento</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Estamos disponíveis de Seg à Sex, das 08h às 18h.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-muted border border-border">
-                <Phone className="h-5 w-5 text-primary mt-0.5" />
-                <div>
-                  <div className="text-sm font-medium text-foreground">Telefone</div>
-                  <div className="text-xs text-muted-foreground">0800 123 4567</div>
-                  <div className="text-xs text-muted-foreground">(11) 99999-9999</div>
-                </div>
-              </div>
-              
-              <div className="flex items-start gap-3 p-3 rounded-lg bg-card border border-border">
-                <Mail className="h-5 w-5 text-primary mt-0.5" />
-                <div>
-                  <div className="text-sm font-medium text-foreground">Email</div>
-                  <div className="text-xs text-muted-foreground">suporte@mastprod.com.br</div>
-                  <div className="text-xs text-muted-foreground">comercial@mastprod.com.br</div>
-                </div>
-              </div>
-
-              <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-                <MessageCircle className="mr-2 h-4 w-4" />
-                Iniciar Chat
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border overflow-hidden relative shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-lg text-foreground relative z-10">Status do Sistema</CardTitle>
-            </CardHeader>
-            <CardContent className="relative z-10">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="h-2.5 w-2.5 rounded-full bg-success animate-pulse" />
-                <span className="text-sm font-medium text-success">Todos os sistemas operacionais</span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Última verificação: Agora mesmo
-              </p>
-              <Button variant="link" className="text-primary p-0 h-auto text-xs mt-2 hover:text-primary/80">
-                Ver histórico de disponibilidade &rarr;
-              </Button>
-            </CardContent>
-          </Card>
+            </dl>
+          </section>
+          <section className="rounded-xl border border-border bg-card p-5 shadow-card">
+            <h2 className="text-base font-semibold">Contato da MASTPROD</h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li>
+                <Link href={WHATSAPP_URL} target="_blank" className="inline-flex items-center gap-2 text-brand-strong hover:underline">
+                  <MessageCircle className="h-4 w-4" /> WhatsApp {TELEFONE}
+                </Link>
+              </li>
+              <li>
+                <Link href={`mailto:${EMAIL}`} className="inline-flex items-center gap-2 text-brand-strong hover:underline">
+                  <Mail className="h-4 w-4" /> {EMAIL}
+                </Link>
+              </li>
+            </ul>
+          </section>
         </div>
       </div>
     </div>

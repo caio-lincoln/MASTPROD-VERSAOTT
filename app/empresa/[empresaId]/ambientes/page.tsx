@@ -126,18 +126,7 @@ export default function SstCadastrosPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader title="Ambientes e Responsáveis" subtitle="Cadastros usados no S-2240 (condições ambientais)" />
-
-      <div className="max-w-xl">
-        <Field label="Empresa">
-          <Choice
-            value={empresaId}
-            onChange={setEmpresaId}
-            options={empresas.map((e) => [e.id, `${e.razao_social} (${e.cnpj})`] as const)}
-            placeholder="Selecione a empresa"
-          />
-        </Field>
-      </div>
+      <DashboardHeader title="Ambientes e responsáveis" subtitle="Cadastros usados no S-2240 (condições ambientais)" />
 
       {empresaId && (
         <>

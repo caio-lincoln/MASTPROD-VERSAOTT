@@ -87,7 +87,7 @@ export function CompanyDetailsModal({ open, onOpenChange, company }: CompanyDeta
             <ModalNotice tone="warning" title="Sem certificado cadastrado">
               Cadastre em{" "}
               <Link href="/dashboard/settings" className="underline font-medium">
-                Configurações
+                Certificados digitais
               </Link>{" "}
               para enviar eventos.
             </ModalNotice>

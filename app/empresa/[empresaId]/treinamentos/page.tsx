@@ -298,6 +298,13 @@ export default function TrainingsPage() {
           ))}
         </div>
 
+        {!loading && !error && !filteredTrainings.length && (
+          <div className="rounded-xl border border-border bg-card px-6 py-12 text-center">
+            <p className="text-sm font-medium text-foreground">Nenhum treinamento encontrado</p>
+            <p className="mt-1 text-sm text-muted-foreground">{trainings.length ? "Ajuste a busca." : "Os treinamentos cadastrados aparecem aqui, com a validade."}</p>
+          </div>
+        )}
+
         {filteredTrainings.length > 0 && (
           <div className="mt-6">
             <Pagination

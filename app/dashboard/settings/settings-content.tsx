@@ -165,7 +165,7 @@ export default function SettingsContent({ environment, leiaute, verProc }: Props
 
   return (
     <div className="space-y-8">
-      <DashboardHeader title="Configurações" subtitle="Certificados digitais das empresas e informações do ambiente de envio." />
+      <DashboardHeader title="Certificados digitais" subtitle="Certificado de cada empresa, procuração eletrônica e ambiente de envio." />
 
       <section className="bg-card border border-border rounded-xl shadow-card">
         <div className="px-6 py-5 border-b border-border flex items-start gap-4">
