@@ -1,5 +1,5 @@
 // Aplica db/migrations/*.sql em ordem, registrando em schema_migrations.
-// Usa DATABASE_URL (lido de .env.local quando existir). No Railway, rode como pre-deploy.
+// Usa DATABASE_URL (lido de .env.local quando existir). Em produção roda no início, pelo npm start.
 import { readdirSync, readFileSync, existsSync } from "node:fs"
 import path from "node:path"
 import pg from "pg"

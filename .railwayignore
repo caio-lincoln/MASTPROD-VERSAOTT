@@ -1,8 +1,0 @@
-.localdb
-.env*
-!.env.example
-.claude
-.trae
-node_modules
-.next
-*.tsbuildinfo

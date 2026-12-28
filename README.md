@@ -21,13 +21,24 @@ Depois de reiniciar o computador: `npm run db:start`.
 Outros usuários: `npm run db:create-user -- email@dominio senha "Nome" user`
 (`admin` vê todas as empresas; `user` só as vinculadas a ele).
 
-## Deploy no Railway
+## Publicação (Coolify da CM Soluções)
 
-1. Crie um projeto com um serviço **PostgreSQL** e um serviço apontando para este repositório.
-2. No serviço do app, cadastre as variáveis do `.env.example`, com `DATABASE_URL=${{Postgres.DATABASE_URL}}`.
-   Use a **mesma** `ESOCIAL_CERT_ENCRYPTION_KEY` do ambiente onde os certificados foram cadastrados.
-3. O `railway.json` roda `npm run db:migrate` antes de cada deploy.
-4. Crie o primeiro usuário uma vez: `railway run npm run db:create-user -- email senha "Nome" admin`.
+O sistema roda **só** no Coolify da CM Soluções, em https://mastprod.com.br: projeto **MASTPROD**, com o app
+`mastprod-app` e o banco `mastprod-db` (PostgreSQL 18). Não usa Vercel nem Railway.
+
+1. Envie o código para a `main` no GitHub.
+2. No Coolify, abra `mastprod-app` e faça o deploy desse commit.
+3. Confira https://mastprod.com.br/login e entre no sistema.
+
+Comandos do app: build `npm run build`, início `npm start` (porta 3000, ou a da variável `PORT`).
+O `npm start` aplica as migrações de `db/migrations/` que faltam e, se `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
+estiverem definidas, cria esse usuário caso ainda não exista. Só depois o sistema sobe.
+
+Variáveis: as do `.env.example`, cadastradas no Coolify. Atenção a três delas:
+
+- `DATABASE_URL`: endereço interno do `mastprod-db`. Fora de `localhost` a conexão exige SSL no PostgreSQL.
+- `ESOCIAL_CERT_ENCRYPTION_KEY`: nunca troque, ou os certificados já cadastrados deixam de abrir.
+- `ESOCIAL_AMBIENTE`: em `producao`, todo envio vai para o eSocial oficial.
 
 ## Estrutura
 
