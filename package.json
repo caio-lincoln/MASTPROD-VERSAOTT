@@ -9,13 +9,14 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint app components lib supabase --ext .js,.jsx,.ts,.tsx",
-    "start": "next start",
+    "start": "node scripts/db-migrate.mjs && node scripts/create-user.mjs --se-nao-existir && next start",
     "validate:s1000": "node scripts/validate-s1000.js",
     "db:init": "node scripts/localdb.mjs init",
     "db:start": "node scripts/localdb.mjs start",
     "db:stop": "node scripts/localdb.mjs stop",
     "db:migrate": "node scripts/db-migrate.mjs",
-    "db:create-user": "node scripts/create-user.mjs"
+    "db:create-user": "node scripts/create-user.mjs",
+    "test": "node --test \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -54,6 +55,8 @@
     "cmdk": "1.0.4",
     "date-fns": "4.1.0",
     "embla-carousel-react": "8.5.1",
+    "fast-xml-parser": "^4.5.0",
+    "fflate": "^0.8.2",
     "framer-motion": "^12.33.0",
     "input-otp": "1.4.1",
     "jose": "^5.10.0",

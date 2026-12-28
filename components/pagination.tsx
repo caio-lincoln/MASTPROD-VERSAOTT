@@ -22,20 +22,21 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
   const endItem = Math.min(safeCurrentPage * safeItemsPerPage, safeTotalItems)
 
   return (
-    <div className="flex items-center justify-between px-2 py-4">
-      <div className="text-sm text-muted-foreground">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 py-1">
+      <div className="text-sm text-muted-foreground tabular-nums">
         Mostrando <span className="font-medium text-foreground">{startItem}</span> a{" "}
         <span className="font-medium text-foreground">{endItem}</span> de{" "}
         <span className="font-medium text-foreground">{safeTotalItems}</span> resultados
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <Button
           variant="outline"
           size="sm"
           onClick={() => onPageChange(1)}
           disabled={safeCurrentPage === 1}
-          className="bg-card border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+          aria-label="Primeira página"
+          className="hidden sm:inline-flex bg-card border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
         >
           <ChevronsLeft className="w-4 h-4" />
         </Button>
@@ -45,12 +46,16 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
           size="sm"
           onClick={() => onPageChange(safeCurrentPage - 1)}
           disabled={safeCurrentPage === 1}
+          aria-label="Página anterior"
           className="bg-card border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
         >
           <ChevronLeft className="w-4 h-4" />
         </Button>
 
-        <div className="flex items-center gap-1">
+        <span className="sm:hidden px-2 text-sm text-muted-foreground tabular-nums">
+          {safeCurrentPage} / {safeTotalPages || 1}
+        </span>
+        <div className="hidden sm:flex items-center gap-1">
           {Array.from({ length: Math.min(5, safeTotalPages || 0) }, (_, i) => {
             let pageNum: number
             if (safeTotalPages <= 5) {
@@ -85,7 +90,8 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
           variant="outline"
           size="sm"
           onClick={() => onPageChange(safeCurrentPage + 1)}
-          disabled={safeCurrentPage === safeTotalPages}
+          disabled={safeCurrentPage >= safeTotalPages}
+          aria-label="Próxima página"
           className="bg-card border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
         >
           <ChevronRight className="w-4 h-4" />
@@ -96,7 +102,8 @@ export function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage
           size="sm"
           onClick={() => onPageChange(safeTotalPages)}
           disabled={safeCurrentPage === safeTotalPages}
-          className="bg-card border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
+          aria-label="Última página"
+          className="hidden sm:inline-flex bg-card border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
         >
           <ChevronsRight className="w-4 h-4" />
         </Button>

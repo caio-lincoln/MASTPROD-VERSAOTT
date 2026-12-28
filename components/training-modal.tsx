@@ -1,8 +1,8 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 import { useState, useMemo, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -27,11 +27,12 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
     duration: "",
     instructor: "",
     date: "",
+    validade: "",
     description: "",
     companyId: "",
   })
 
-  const [selectedEmployees, setSelectedEmployees] = useState<number[]>([])
+  const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
   const [employeeSearch, setEmployeeSearch] = useState("")
   const [companies, setCompanies] = useState<Array<{ id: string; name: string; cnpj: string }>>([])
   const [employees, setEmployees] = useState<Array<{ id: string; name: string; position: string; department: string; companyId: string }>>([])
@@ -76,6 +77,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
           descricao: formData.description,
           status: "agendado",
           data_inicio: formData.date,
+          validade: formData.validade || null,
           empresa_id: formData.companyId,
           funcionario_id: empId,
           tipo_acao: "novo",
@@ -94,21 +96,17 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
     }
   }
 
-  const toggleEmployee = (employeeId: number) => {
+  const toggleEmployee = (employeeId: string) => {
     setSelectedEmployees((prev) =>
       prev.includes(employeeId) ? prev.filter((id) => id !== employeeId) : [...prev, employeeId],
     )
   }
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="bg-background border-border text-foreground max-w-4xl max-h-[90vh] overflow-hidden flex flex-col sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold">Novo Treinamento</DialogTitle>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onClose} size="xl" title={<>Novo Treinamento</>}>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4 flex-1 overflow-hidden flex flex-col">
-          <ScrollArea className="flex-1 pr-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
             <div className="space-y-4">
               {/* Informações Básicas */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -120,7 +118,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     id="name"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -134,7 +132,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     placeholder="Ex: 8h"
                     value={formData.duration}
                     onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -149,7 +147,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     id="instructor"
                     value={formData.instructor}
                     onChange={(e) => setFormData({ ...formData, instructor: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
@@ -163,10 +161,25 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="bg-white border-border text-foreground"
+                    className="bg-card border-border text-foreground"
                     required
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="validade" className="text-muted-foreground">
+                  Certificado válido até
+                </Label>
+                <Input
+                  id="validade"
+                  type="date"
+                  value={formData.validade}
+                  min={formData.date || undefined}
+                  onChange={(e) => setFormData({ ...formData, validade: e.target.value })}
+                  className="bg-card border-border text-foreground md:max-w-[calc(50%-0.5rem)]"
+                />
+                <p className="text-xs text-muted-foreground">Opcional. Com a validade, o sistema avisa quando a reciclagem estiver perto de vencer.</p>
               </div>
 
               <div className="space-y-2">
@@ -178,7 +191,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                   rows={3}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="bg-white border-border text-foreground resize-none"
+                  className="bg-card border-border text-foreground resize-none"
                 />
               </div>
 
@@ -194,7 +207,7 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                     setEmployeeSearch("")
                   }}
                 >
-                  <SelectTrigger className="bg-white border-border text-foreground">
+                  <SelectTrigger className="bg-card border-border text-foreground">
                     <SelectValue placeholder="Selecione a empresa" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -227,12 +240,12 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                       placeholder="Buscar funcionários..."
                       value={employeeSearch}
                       onChange={(e) => setEmployeeSearch(e.target.value)}
-                      className="pl-10 bg-white border-border text-foreground"
+                      className="pl-10 bg-card border-border text-foreground"
                     />
                   </div>
 
                   {/* Lista de funcionários */}
-                  <div className="border border-border rounded-lg bg-white">
+                  <div className="border border-border rounded-lg bg-card">
                     <div className="p-3 border-b border-border flex items-center gap-2">
                       <Checkbox
                         id="select-all"
@@ -251,19 +264,19 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                           filteredEmployees.map((employee) => (
                             <div
                               key={employee.id}
-                              className="flex items-center gap-3 p-3 rounded-md hover:bg-slate-50 transition-colors"
+                              className="flex items-center gap-3 p-3 rounded-md hover:bg-muted transition-colors"
                             >
                               <Checkbox
                                 id={`employee-${employee.id}`}
-                                checked={selectedEmployees.includes(Number(employee.id))}
-                                onCheckedChange={() => toggleEmployee(Number(employee.id))}
+                                checked={selectedEmployees.includes(employee.id)}
+                                onCheckedChange={() => toggleEmployee(employee.id)}
                                 className="border-input data-[state=checked]:bg-primary"
                               />
                               <Label
                                 htmlFor={`employee-${employee.id}`}
                                 className="flex items-center gap-3 flex-1 cursor-pointer"
                               >
-                                <div className="p-2 rounded-lg bg-slate-100">
+                                <div className="p-2 rounded-lg bg-muted">
                                   <User className="w-4 h-4 text-primary" />
                                 </div>
                                 <div className="flex-1">
@@ -294,10 +307,10 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
 
           {/* Botões de ação */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button
               type="button"
               variant="outline"
@@ -315,7 +328,6 @@ export function TrainingModal({ open, onClose }: TrainingModalProps) {
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

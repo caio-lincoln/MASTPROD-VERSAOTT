@@ -54,6 +54,14 @@ const TABLES: Record<string, TableConfig> = {
   },
   exposicao_responsaveis: { scope: { kind: "subquery", sql: (p) => `exposicao_id IN (${EXPOSICOES_DA_EMPRESA(p)})` } },
   dashboard_metricas_por_empresa: { scope: { kind: "column", column: "empresa_id" }, readOnly: true },
+  estabelecimentos: { scope: { kind: "column", column: "empresa_id" } },
+  asos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
+  funcionario_vinculos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
+  cats: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
+  toxicologicos: { scope: { kind: "column", column: "empresa_id" }, noInsert: true },
+  clinicas: { scope: { kind: "column", column: "empresa_id" } },
+  medicos: { scope: { kind: "column", column: "empresa_id" } },
+  esocial_importacoes: { scope: { kind: "column", column: "empresa_id" }, readOnly: true },
 }
 
 // Colunas preenchidas pelo servidor, ignoradas se vierem do navegador
@@ -74,9 +82,12 @@ export interface DataRequest {
 const IDENT = /^[a-z_][a-z0-9_]*$/
 
 let columnCache: Map<string, Set<string>> | null = null
+let columnCacheAt = 0
 
 async function tableColumns(table: string): Promise<Set<string>> {
-  if (!columnCache) {
+  // Recarrega periodicamente para enxergar colunas de migrations aplicadas com o servidor no ar
+  if (!columnCache || Date.now() - columnCacheAt > 60_000) {
+    columnCacheAt = Date.now()
     const rows = await query<{ table_name: string; column_name: string }>(
       "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'"
     )
@@ -231,10 +242,25 @@ function shapeResult(rows: any[], single: DataRequest["single"]) {
   return rows
 }
 
-export async function executeDataRequest(user: SessionUser, req: DataRequest): Promise<unknown> {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Empresas visíveis nesta requisição. Dentro de /empresa/[id] o cliente envia a empresa da
+ * rota e tudo (leitura, inclusão, alteração e exclusão) fica restrito a ela, desde que o
+ * usuário tenha acesso; sem empresa ativa valem todas as empresas do usuário.
+ */
+export async function empresasDaRequisicao(user: SessionUser, empresaAtiva?: string | null): Promise<string[] | null> {
+  const todas = await accessibleCompanyIds(user)
+  if (!empresaAtiva) return todas
+  if (!UUID.test(empresaAtiva)) throw new HttpError(400, "Empresa inválida.")
+  if (todas && !todas.includes(empresaAtiva)) throw new HttpError(403, "Sem acesso a esta empresa.")
+  return [empresaAtiva]
+}
+
+export async function executeDataRequest(user: SessionUser, req: DataRequest, empresaAtiva?: string | null): Promise<unknown> {
   const config = getConfig(req.table)
   const table = req.table
-  const companies = await accessibleCompanyIds(user)
+  const companies = await empresasDaRequisicao(user, empresaAtiva)
   const params = new Params()
 
   if (req.action === "select") {

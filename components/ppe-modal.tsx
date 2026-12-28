@@ -1,7 +1,7 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +14,7 @@ interface PPEModalProps {
   onOpenChange: (open: boolean) => void
   onSave: (data: any) => void
   editingPPE: any
-  companies: { id: number; name: string; cnpj: string }[]
+  companies: { id: string; name: string; cnpj?: string }[]
 }
 
 const ppeTypes = [
@@ -111,7 +111,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
       ...formData,
       quantity,
       minQuantity,
-      companyId: Number.parseInt(formData.companyId),
+      companyId: formData.companyId, // UUID da empresa
       status,
     })
   }
@@ -126,14 +126,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle>{editingPPE ? "Editar EPI" : "Novo EPI"}</DialogTitle>
-          <DialogDescription className="text-muted-foreground">
-            {editingPPE ? "Atualize as informações do EPI" : "Preencha os dados para cadastrar um novo EPI"}
-          </DialogDescription>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={editingPPE ? "Editar EPI" : "Novo EPI"} description={<>{editingPPE ? "Atualize as informações do EPI" : "Preencha os dados para cadastrar um novo EPI"}</>}>
 
         <div className="space-y-6 py-4">
           {/* Empresa */}
@@ -142,7 +135,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
               Empresa *
             </Label>
             <Select value={formData.companyId} onValueChange={handleCompanyChange}>
-              <SelectTrigger className={`bg-white border-border text-foreground ${errors.companyId ? "border-destructive" : ""}`}>
+              <SelectTrigger className={`bg-card border-border text-foreground ${errors.companyId ? "border-destructive" : ""}`}>
                 <SelectValue placeholder="Selecione a empresa" />
               </SelectTrigger>
               <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -175,7 +168,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="Ex: Capacete de Segurança"
-              className={`bg-white border-border text-foreground ${errors.name ? "border-destructive" : ""}`}
+              className={`bg-card border-border text-foreground ${errors.name ? "border-destructive" : ""}`}
             />
             {errors.name && (
               <p className="text-xs text-destructive flex items-center gap-1">
@@ -195,7 +188,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
               value={formData.ca}
               onChange={(e) => setFormData({ ...formData, ca: e.target.value })}
               placeholder="Ex: 12345"
-              className={`bg-white border-border text-foreground ${errors.ca ? "border-destructive" : ""}`}
+              className={`bg-card border-border text-foreground ${errors.ca ? "border-destructive" : ""}`}
             />
             {errors.ca && (
               <p className="text-xs text-destructive flex items-center gap-1">
@@ -213,7 +206,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
                 Tipo de Proteção *
               </Label>
               <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                <SelectTrigger className={`bg-white border-border text-foreground ${errors.type ? "border-destructive" : ""}`}>
+                <SelectTrigger className={`bg-card border-border text-foreground ${errors.type ? "border-destructive" : ""}`}>
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -242,7 +235,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
                 value={formData.manufacturer}
                 onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
                 placeholder="Ex: SafetyPro"
-                className={`bg-white border-border text-foreground ${errors.manufacturer ? "border-destructive" : ""}`}
+                className={`bg-card border-border text-foreground ${errors.manufacturer ? "border-destructive" : ""}`}
               />
               {errors.manufacturer && (
                 <p className="text-xs text-destructive flex items-center gap-1">
@@ -263,7 +256,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Descreva as características e especificações do EPI..."
-              className="bg-white border-border text-foreground min-h-[80px]"
+              className="bg-card border-border text-foreground min-h-[80px]"
             />
           </div>
 
@@ -280,7 +273,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
                 value={formData.quantity}
                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
                 placeholder="0"
-                className={`bg-white border-border text-foreground ${errors.quantity ? "border-destructive" : ""}`}
+                className={`bg-card border-border text-foreground ${errors.quantity ? "border-destructive" : ""}`}
               />
               {errors.quantity && (
                 <p className="text-xs text-destructive flex items-center gap-1">
@@ -302,7 +295,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
                 value={formData.minQuantity}
                 onChange={(e) => setFormData({ ...formData, minQuantity: e.target.value })}
                 placeholder="0"
-                className={`bg-white border-border text-foreground ${errors.minQuantity ? "border-destructive" : ""}`}
+                className={`bg-card border-border text-foreground ${errors.minQuantity ? "border-destructive" : ""}`}
               />
               {errors.minQuantity && (
                 <p className="text-xs text-destructive flex items-center gap-1">
@@ -322,7 +315,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
                 type="date"
                 value={formData.validity}
                 onChange={(e) => setFormData({ ...formData, validity: e.target.value })}
-                className={`bg-white border-border text-foreground ${errors.validity ? "border-destructive" : ""}`}
+                className={`bg-card border-border text-foreground ${errors.validity ? "border-destructive" : ""}`}
               />
               {errors.validity && (
                 <p className="text-xs text-destructive flex items-center gap-1">
@@ -334,7 +327,7 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t border-border">
+        <div className={RODAPE_FORM}>
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
@@ -349,7 +342,6 @@ export function PPEModal({ open, onOpenChange, onSave, editingPPE, companies }: 
             {editingPPE ? "Atualizar" : "Cadastrar"} EPI
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

@@ -1,8 +1,8 @@
 "use client"
 
+import { Modal, RODAPE_FORM } from "@/components/ui/modal"
 import type React from "react"
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +14,7 @@ interface EmployeeModalProps {
   onSubmit: (data: any) => void
   initialData?: any
   mode: "create" | "edit"
-  companies: Array<{ id: number; name: string; cnpj: string }>
+  companies: Array<{ id: string; name: string; cnpj?: string }>
 }
 
 export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode, companies }: EmployeeModalProps) {
@@ -95,24 +95,12 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     
-    // Validate required fields if necessary or rely on HTML required attribute
-    // Here we ensure companyId is a valid number, default to 0 if invalid
-    const companyId = Number.parseInt(formData.companyId)
-    
-    onSubmit({
-      ...formData,
-      companyId: Number.isNaN(companyId) ? 0 : companyId,
-    })
+    // companyId é o UUID da empresa (texto)
+    onSubmit({ ...formData })
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-border text-foreground max-w-3xl max-h-[90vh] overflow-y-auto sm:rounded-lg shadow-sm">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold">
-            {mode === "create" ? "Novo Funcionário" : "Editar Funcionário"}
-          </DialogTitle>
-        </DialogHeader>
+    <Modal open={open} onOpenChange={onOpenChange} size="lg" title={mode === "create" ? "Novo Funcionário" : "Editar Funcionário"}>
 
         <form onSubmit={handleSubmit} className="space-y-6 mt-4">
           {/* Informações Básicas */}
@@ -129,7 +117,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                 id="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="bg-white border-input text-foreground"
+                className="bg-card border-input text-foreground"
                 required
               />
             </div>
@@ -143,7 +131,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   id="cpf"
                   value={formData.cpf}
                   onChange={(e) => setFormData({ ...formData, cpf: formatCPF(e.target.value) })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   placeholder="000.000.000-00"
                   maxLength={14}
                   required
@@ -159,7 +147,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   type="date"
                   value={formData.birthDate}
                   onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   required
                 />
               </div>
@@ -180,7 +168,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   required
                 />
               </div>
@@ -193,7 +181,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   id="phone"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: formatPhone(e.target.value) })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   placeholder="(00) 00000-0000"
                   maxLength={15}
                   required
@@ -216,7 +204,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                 value={formData.companyId}
                 onValueChange={(value) => setFormData({ ...formData, companyId: value })}
               >
-                <SelectTrigger className="bg-white border-input text-foreground">
+                <SelectTrigger className="bg-card border-input text-foreground">
                   <SelectValue placeholder="Selecione a empresa" />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border-border text-popover-foreground">
@@ -238,7 +226,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   id="position"
                   value={formData.position}
                   onChange={(e) => setFormData({ ...formData, position: e.target.value })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   required
                 />
               </div>
@@ -251,7 +239,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   id="department"
                   value={formData.department}
                   onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   required
                 />
               </div>
@@ -266,7 +254,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                 type="date"
                 value={formData.admission}
                 onChange={(e) => setFormData({ ...formData, admission: e.target.value })}
-                className="bg-white border-input text-foreground"
+                className="bg-card border-input text-foreground"
                 required
               />
             </div>
@@ -281,7 +269,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                 onChange={(e) => setFormData({ ...formData, matricula: e.target.value })}
                 placeholder="A mesma do S-2200 (folha/contabilidade)"
                 maxLength={30}
-                className="bg-white border-input text-foreground"
+                className="bg-card border-input text-foreground"
               />
             </div>
           </div>
@@ -298,7 +286,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                 id="address"
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                className="bg-white border-input text-foreground"
+                className="bg-card border-input text-foreground"
                 required
               />
             </div>
@@ -312,7 +300,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   id="city"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   required
                 />
               </div>
@@ -325,7 +313,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
                   id="state"
                   value={formData.state}
                   onChange={(e) => setFormData({ ...formData, state: e.target.value.toUpperCase() })}
-                  className="bg-white border-input text-foreground"
+                  className="bg-card border-input text-foreground"
                   placeholder="SP"
                   maxLength={2}
                   required
@@ -334,7 +322,7 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className={RODAPE_FORM}>
             <Button
               type="button"
               variant="outline"
@@ -351,7 +339,6 @@ export function EmployeeModal({ open, onOpenChange, onSubmit, initialData, mode,
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+      </Modal>
   )
 }

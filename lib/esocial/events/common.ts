@@ -28,18 +28,33 @@ export interface EmpregadorIde {
   documento: string
 }
 
+/**
+ * Remove a pontuação de CNPJ/CPF/CNO preservando letras: desde 01/07/2026 o CNPJ pode ser
+ * alfanumérico (12 posições [A-Z0-9] + 2 dígitos verificadores).
+ */
+export function cleanInscricao(value: unknown): string {
+  return String(value ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase()
+}
+
+export const CNPJ_PATTERN = /^[A-Z0-9]{12}\d{2}$/
+
 export function empregadorIde(cnpjOuCpf: string, naturezaJuridica?: string | null): EmpregadorIde {
-  const documento = String(cnpjOuCpf || "").replace(/\D/g, "")
-  if (documento.length === 11) {
+  const documento = cleanInscricao(cnpjOuCpf)
+  if (/^\d{11}$/.test(documento)) {
     return { tpInsc: "2", nrInsc: documento, documento }
   }
-  if (documento.length !== 14) {
+  if (!CNPJ_PATTERN.test(documento)) {
     throw new Error("CNPJ/CPF do empregador inválido.")
   }
   const natJurid = String(naturezaJuridica || "").replace(/\D/g, "")
   const completo = NAT_JURID_CNPJ_COMPLETO.includes(natJurid)
   return { tpInsc: "1", nrInsc: completo ? documento : documento.slice(0, 8), documento }
 }
+
+// Sequencial do Id dentro do mesmo segundo: crescente para não repetir em lotes rápidos
+// (um sorteio aleatório colidia ao gerar dezenas de eventos no mesmo segundo)
+let ultimoStamp = ""
+let ultimoSeq = 0
 
 /**
  * Id do evento: "ID" + tpInsc(1) + nrInsc(14, completado com zeros à direita)
@@ -51,7 +66,16 @@ export function generateEventId(ide: EmpregadorIde, now = new Date(), seq?: numb
   const stamp =
     `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
     `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-  const sequencial = pad(seq ?? Math.floor(Math.random() * 99999) + 1, 5)
+  if (seq === undefined) {
+    if (stamp === ultimoStamp && ultimoSeq < 99999) ultimoSeq++
+    else {
+      // início aleatório reduz colisão entre processos diferentes no mesmo segundo
+      ultimoStamp = stamp
+      ultimoSeq = Math.floor(Math.random() * 50000) + 1
+    }
+    seq = ultimoSeq
+  }
+  const sequencial = pad(seq, 5)
   const id = `ID${ide.tpInsc}${nr}${stamp}${sequencial}`
   if (id.length !== 36) {
     throw new Error(`Id de evento com tamanho inválido (${id.length}).`)
@@ -85,6 +109,22 @@ export function formatDecimal(value: number | string): string {
 
 export function onlyDigits(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "")
+}
+
+/**
+ * CNPJ numérico ou alfanumérico (12 posições [A-Z0-9] + 2 dígitos verificadores).
+ * Cada caractere vale (código ASCII - 48) e os pesos 2..9 se repetem da direita para a esquerda.
+ */
+export function isValidCnpj(value: string): boolean {
+  const cnpj = cleanInscricao(value)
+  if (!/^[A-Z0-9]{12}\d{2}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false
+  const digit = (len: number) => {
+    let sum = 0
+    for (let i = 0; i < len; i++) sum += (cnpj.charCodeAt(len - 1 - i) - 48) * (2 + (i % 8))
+    const r = sum % 11
+    return r < 2 ? 0 : 11 - r
+  }
+  return digit(12) === Number(cnpj[12]) && digit(13) === Number(cnpj[13])
 }
 
 export function isValidCpf(value: string): boolean {

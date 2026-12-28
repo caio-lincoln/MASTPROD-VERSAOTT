@@ -1,190 +1,167 @@
-"use client"
-
-import { Users, GraduationCap, HardHat, AlertTriangle, TrendingUp, TrendingDown, ArrowRight, Calendar, Plus } from "lucide-react"
-import { useEffect, useState } from "react"
-import { db } from "@/lib/data-client"
-import { KpiCard, DashboardHeader, ContentContainer, StatusBadge } from "./esocial/components/visual-components"
-import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { SystemStatusWidget } from "@/components/system-status-widget"
+import { redirect } from "next/navigation"
+import { ChevronRight, CircleCheck, Plus } from "lucide-react"
+import { accessibleCompanyIds, requireUser } from "@/lib/server/access"
+import { painelEmpresas, type LinhaEmpresa } from "@/lib/server/painel"
+import { alertasEmpresa } from "@/lib/server/alertas"
+import { diasDoCertificado } from "@/lib/pendencias"
+import { fmtCnpj } from "@/lib/navegacao"
+import { DashboardHeader } from "@/components/visual-components"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
-export default function DashboardPage() {
-  const [metrics, setMetrics] = useState({
-    funcionarios: 0,
-    treinamentos_ativos: 0,
-    epis: 0,
-    riscos: 0,
-  })
-  const [recentTrainings, setRecentTrainings] = useState<Array<{ name: string; employees: number; status: string; date: string }>>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+export const dynamic = "force-dynamic"
 
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true)
-      setError(null)
-      const { data: view } = await db.from("dashboard_metricas_por_empresa").select("*")
-      const agg = (view || []).reduce(
-        (acc, v: any) => {
-          acc.funcionarios += v.total_funcionarios || 0
-          acc.treinamentos_ativos += v.total_treinamentos_ativos || 0
-          acc.epis += v.total_epis_cadastrados || 0
-          acc.riscos += v.total_riscos_identificados || 0
-          return acc
-        },
-        { funcionarios: 0, treinamentos_ativos: 0, epis: 0, riscos: 0 },
-      )
-      setMetrics(agg)
-      const { data: trainings } = await db
-        .from("treinamentos")
-        .select("titulo, status, created_at, funcionario_id")
-        .order("created_at", { ascending: false })
-        .limit(5)
-      setRecentTrainings(
-        (trainings || []).map((t: any) => ({
-          name: t.titulo,
-          employees: t.funcionario_id ? 1 : 0,
-          status:
-            t.status === "concluido"
-              ? "Concluído"
-              : t.status === "em_andamento"
-                ? "Em andamento"
-              : t.status === "agendado"
-                  ? "Agendado"
-                  : t.status === "cancelado"
-                    ? "Cancelado"
-                    : "Agendado",
-          date: (t.created_at || "").substring(0, 10),
-        })),
-      )
-      setLoading(false)
-    }
-    load()
-  }, [])
+const num = (n: number) => n.toLocaleString("pt-BR")
+const fmt = (d: string) => new Date(d).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
 
-  const stats = [
-    { title: "Funcionários", value: String(metrics.funcionarios), change: "+2%", trend: "up", icon: Users, description: "Total de colaboradores ativos" },
-    { title: "Treinamentos", value: String(metrics.treinamentos_ativos), change: "+5%", trend: "up", icon: GraduationCap, description: "Treinamentos em andamento" },
-    { title: "EPIs", value: String(metrics.epis), change: "+12%", trend: "up", icon: HardHat, description: "Equipamentos registrados" },
-    { title: "Riscos", value: String(metrics.riscos), change: "-1%", trend: "down", icon: AlertTriangle, description: "Riscos identificados" },
-  ]
+type Linha = LinhaEmpresa & { vencidos: number }
+
+function Certificado({ e }: { e: Linha }) {
+  const dias = diasDoCertificado(e.cert_valido_ate)
+  if (dias === null) return <span className="font-medium text-destructive">{e.cert_vencido_em ? `vencido em ${fmt(e.cert_vencido_em)}` : "sem certificado"}</span>
+  if (dias <= 30) return <span className="font-medium text-warning">vence em {num(dias)} {dias === 1 ? "dia" : "dias"}</span>
+  return <span className="text-muted-foreground">até {fmt(e.cert_valido_ate!)}</span>
+}
+
+/** Todas as empresas, lado a lado: quem precisa de atenção vem primeiro. */
+export default async function TodasEmpresasPage() {
+  let user
+  try {
+    user = await requireUser()
+  } catch {
+    redirect("/login")
+  }
+  const painel = await painelEmpresas(await accessibleCompanyIds(user))
+  const empresas: Linha[] = await Promise.all(painel.map(async (e) => ({ ...e, vencidos: (await alertasEmpresa(e.id)).vencidos })))
+  const urgencia = (e: Linha) => (e.com_erro ? 4 : 0) + (e.cert_valido_ate ? 0 : 2) + (e.vencidos ? 1 : 0)
+  empresas.sort((a, b) => urgencia(b) - urgencia(a) || a.razao_social.localeCompare(b.razao_social, "pt-BR"))
+  const soma = (k: "ativos" | "sem_s2240" | "prontos" | "aguardando" | "com_erro" | "vencidos") => empresas.reduce((acc, e) => acc + e[k], 0)
+
+  const colunas = [
+    { k: "ativos", titulo: "Funcionários", sub: "funcionarios", cor: "text-foreground" },
+    { k: "com_erro", titulo: "Com erro", sub: "eventos?situacao=erros", cor: "text-destructive" },
+    { k: "vencidos", titulo: "Vencidos", sub: "", cor: "text-destructive" },
+    { k: "sem_s2240", titulo: "Sem S-2240", sub: "eventos?novo=lote", cor: "text-warning" },
+    { k: "prontos", titulo: "A enviar", sub: "eventos?situacao=prontos", cor: "text-warning" },
+    { k: "aguardando", titulo: "Aguardando", sub: "eventos?situacao=aguardando", cor: "text-info" },
+  ] as const
+  const hrefColuna = (e: Linha, sub: string) => `/empresa/${e.id}${sub ? `/${sub}` : "#vencimentos"}`
 
   return (
-    <div className="space-y-8 pb-10">
-      <DashboardHeader 
-        title="Dashboard" 
-        subtitle="Visão geral do sistema de gestão SST"
-      >
-        <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-border">
-          <Button variant="ghost" size="sm" className="text-xs h-7 hover:bg-slate-100 text-muted-foreground">7D</Button>
-          <Button variant="ghost" size="sm" className="text-xs h-7 hover:bg-slate-100 text-muted-foreground">30D</Button>
-          <Button variant="secondary" size="sm" className="text-xs h-7 bg-primary/10 text-primary hover:bg-primary/20">90D</Button>
-        </div>
+    <div>
+      <DashboardHeader title="Todas as empresas" subtitle="Quem tem erro de envio, certificado faltando ou itens vencidos aparece primeiro.">
+        <Button asChild variant="outline">
+          <Link href="/dashboard/companies">
+            <Plus className="w-4 h-4" /> Cadastrar empresa
+          </Link>
+        </Button>
       </DashboardHeader>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, index) => (
-          <div key={stat.title}>
-            <KpiCard
-              title={stat.title}
-              value={stat.value}
-              icon={stat.icon}
-              trend={stat.change}
-              trendUp={stat.trend === "up"}
-              description={stat.description}
-            />
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <ContentContainer title="Treinamentos Recentes">
-            <div className="space-y-1">
-              {recentTrainings.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  Nenhum treinamento recente encontrado.
-                </div>
-              ) : (
-                recentTrainings.map((training, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-50 transition-colors group border border-transparent hover:border-border/50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-md bg-slate-100 text-slate-500 group-hover:text-primary transition-colors">
-                        <GraduationCap className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h4 className="font-medium text-foreground text-sm">{training.name}</h4>
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
-                          <Users className="w-3 h-3" />
-                          <span>{training.employees} participantes</span>
-                          <span className="w-0.5 h-0.5 rounded-full bg-muted-foreground" />
-                          <Calendar className="w-3 h-3" />
-                          <span>{training.date}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <StatusBadge status={training.status} />
-                  </div>
-                ))
+      {empresas.length === 0 ? (
+        <section className="bg-card border border-border rounded-xl shadow-card px-6 py-12 text-center">
+          <p className="text-sm font-medium text-foreground">Nenhuma empresa cadastrada</p>
+          <Link href="/dashboard/companies" className="text-sm text-brand-strong hover:underline mt-1 inline-block">
+            Cadastrar a primeira empresa
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-card lg:block">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="px-5 py-3 font-medium">Empresa</th>
+                  {colunas.map((c) => (
+                    <th key={c.k} className="px-3 py-3 text-right font-medium">
+                      {c.titulo}
+                    </th>
+                  ))}
+                  <th className="py-3 pl-6 pr-3 font-medium">Certificado</th>
+                  <th className="w-10" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {empresas.map((e) => (
+                  <tr key={e.id} className="group hover:bg-accent/50">
+                    <td className="px-5 py-4">
+                      <Link href={`/empresa/${e.id}`} className="font-semibold text-foreground hover:text-brand-strong">
+                        {e.razao_social}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">{fmtCnpj(e.cnpj)}</p>
+                    </td>
+                    {colunas.map((c) => (
+                      <td key={c.k} className="px-3 py-4 text-right">
+                        {e[c.k] ? (
+                          <Link href={hrefColuna(e, c.sub)} className={cn("font-medium hover:underline", c.cor)}>
+                            {num(e[c.k])}
+                          </Link>
+                        ) : (
+                          <span className="text-muted-foreground">0</span>
+                        )}
+                      </td>
+                    ))}
+                    <td className="whitespace-nowrap py-4 pl-6 pr-3 first-letter:uppercase">
+                      <Certificado e={e} />
+                    </td>
+                    <td className="pr-4">
+                      <Link href={`/empresa/${e.id}`} aria-label={`Abrir ${e.razao_social}`} className="block rounded-md p-1 text-muted-foreground group-hover:text-foreground">
+                        <ChevronRight className="h-4 w-4" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              {empresas.length > 1 && (
+                <tfoot>
+                  <tr className="border-t border-border bg-muted/50 font-medium">
+                    <td className="px-5 py-3">Total de {num(empresas.length)} empresas</td>
+                    {colunas.map((c) => (
+                      <td key={c.k} className="px-3 py-3 text-right">
+                        {num(soma(c.k))}
+                      </td>
+                    ))}
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
               )}
-            </div>
-            
-            <div className="mt-4 pt-3 border-t border-border flex justify-end">
-              <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground">
-                Ver todos
-                <ArrowRight className="w-3 h-3 ml-1" />
-              </Button>
-            </div>
-          </ContentContainer>
-        </div>
+            </table>
+          </section>
 
-        <div className="space-y-6">
-          <ContentContainer title="Ações Rápidas">
-            <div className="grid grid-cols-1 gap-2">
-              {[
-                { label: "Novo Funcionário", href: "/dashboard/employees", icon: Users },
-                { label: "Agendar Treinamento", href: "/dashboard/trainings", icon: GraduationCap },
-                { label: "Registrar EPI", href: "/dashboard/ppe", icon: HardHat },
-                { label: "Enviar e-Social", href: "/dashboard/esocial", icon: TrendingUp },
-              ].map((action, index) => {
-                const Icon = action.icon
-                return (
-                  <Link
-                    key={index}
-                    href={action.href}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-slate-50 hover:border-primary/20 transition-all duration-200 group"
-                  >
-                    <div className="p-2 rounded-md bg-slate-100 text-slate-600 group-hover:text-primary transition-colors">
-                      <Icon className="w-4 h-4" />
+          <ul className="space-y-3 lg:hidden">
+            {empresas.map((e) => {
+              const abertos = colunas.filter((c) => c.k !== "ativos" && e[c.k])
+              return (
+                <li key={e.id}>
+                  <Link href={`/empresa/${e.id}`} className="block rounded-xl border border-border bg-card p-4 shadow-card">
+                    <p className="font-semibold text-foreground">{e.razao_social}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {fmtCnpj(e.cnpj)}, {num(e.ativos)} funcionários
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                      {abertos.length ? (
+                        abertos.map((c) => (
+                          <span key={c.k} className="text-muted-foreground">
+                            {c.titulo} <span className={cn("font-medium tabular-nums", c.cor)}>{num(e[c.k])}</span>
+                          </span>
+                        ))
+                      ) : (
+                        <span className="flex items-center gap-1.5 text-success">
+                          <CircleCheck className="h-4 w-4" /> Eventos em dia
+                        </span>
+                      )}
                     </div>
-                    <span className="font-medium text-foreground text-sm">{action.label}</span>
-                    <ArrowRight className="w-4 h-4 text-muted-foreground ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <p className="mt-2 text-sm">
+                      <span className="text-muted-foreground">Certificado: </span>
+                      <Certificado e={e} />
+                    </p>
                   </Link>
-                )
-              })}
-            </div>
-          </ContentContainer>
-
-          <SystemStatusWidget />
-          
-          <div className="bg-white border border-border rounded-lg p-5 relative overflow-hidden">
-            <div className="relative z-10">
-              <h3 className="text-sm font-semibold text-foreground mb-1">Suporte Técnico</h3>
-              <p className="text-xs text-muted-foreground mb-3">
-                Consulte nossa documentação ou entre em contato com o suporte técnico.
-              </p>
-              <Link href="/dashboard/help" className="w-full">
-                <Button variant="outline" size="sm" className="w-full text-xs h-8">
-                  Central de Ajuda
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
     </div>
   )
 }

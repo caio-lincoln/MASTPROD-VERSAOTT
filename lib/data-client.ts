@@ -102,9 +102,10 @@ class QueryBuilder<T = any> implements PromiseLike<DataResult<T>> {
 
   private async execute(): Promise<DataResult<T>> {
     try {
+      const empresa = empresaDaRota()
       const res = await fetch("/api/data", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(empresa ? { "x-empresa-id": empresa } : {}) },
         body: JSON.stringify({
           table: this.table,
           action: this.action,
@@ -135,4 +136,10 @@ export const db = {
   from<T = any>(table: string): QueryBuilder<T> {
     return new QueryBuilder<T>(table)
   },
+}
+
+/** Empresa da rota atual (/empresa/[id]/...): as consultas feitas nela ficam restritas a essa empresa. */
+export function empresaDaRota(): string | null {
+  if (typeof window === "undefined") return null
+  return window.location.pathname.match(/^\/empresa\/([0-9a-f-]{36})(?:\/|$)/i)?.[1] ?? null
 }

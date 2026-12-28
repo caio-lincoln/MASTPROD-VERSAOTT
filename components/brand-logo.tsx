@@ -6,7 +6,7 @@ import { useTheme } from "next-themes"
 import { cn } from "@/lib/utils"
 
 interface BrandLogoProps extends React.ComponentPropsWithoutRef<"div"> {
-  variant?: "original" | "white" | "black" | "auto"
+  variant?: "original" | "white" | "black" | "white-short" | "auto"
   width?: number
   height?: number
   className?: string
@@ -30,6 +30,7 @@ export function BrandLogo({
     // If specific variant requested
     if (variant === "original") return "/logo/LogoOriginal.png"
     if (variant === "white") return "/logo/LogoBranca.png"
+    if (variant === "white-short") return "/logo/LogoBrancaCurta.PNG"
     if (variant === "black") return "/logo/LogoPreta.png"
 
     // Auto behavior
