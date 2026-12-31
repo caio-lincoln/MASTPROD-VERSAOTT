@@ -61,3 +61,11 @@ export interface S2240Responsavel {
 }
 
 export const COD_AUSENCIA_AGENTE = "09.01.001"
+
+// limTol: obrigatório e EXCLUSIVO para sílica livre e calor, em avaliação quantitativa
+export const EXIGE_LIM_TOL = ["01.18.001", "02.01.014"]
+// dscAgNoc: obrigatório só para estes códigos (para os demais é opcional)
+export const EXIGE_DSC_AGENTE = [
+  "01.01.001", "01.02.001", "01.03.001", "01.04.001", "01.05.001", "01.06.001", "01.07.001", "01.08.001", "01.09.001",
+  "01.10.001", "01.12.001", "01.13.001", "01.14.001", "01.15.001", "01.16.001", "01.17.001", "01.18.001", "05.01.001",
+]

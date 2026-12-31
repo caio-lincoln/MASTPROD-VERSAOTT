@@ -4,6 +4,9 @@ import { Pool, types, type PoolClient, type QueryResultRow } from "pg"
 // DATE como texto "AAAA-MM-DD": evita deslocamento de dia por fuso horário
 types.setTypeParser(1082, (value) => value)
 
+/** Pool ou conexão de uma transação: o que as funções de gravação precisam para rodar SQL. */
+export type Conexao = Pick<PoolClient, "query"> | Pool
+
 // Pool único por processo (sobrevive ao hot reload do Next em dev)
 const globalForDb = globalThis as unknown as { mastprodPool?: Pool }
 

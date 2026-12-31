@@ -10,6 +10,7 @@ import {
   FileClock,
   FileStack,
   FileText,
+  FileUp,
   FlaskConical,
   GraduationCap,
   HardHat,
@@ -108,6 +109,7 @@ export const GRUPOS: GrupoNav[] = [
       { destino: "ambientes", label: "Ambientes e responsáveis", descricao: "Locais de trabalho e quem assina os registros", icon: MapPinned },
       { destino: "ghe", label: "GHE", descricao: "Cargos com a mesma exposição", icon: Boxes },
       { destino: "riscos", label: "Inventário de riscos", descricao: "Perigos, severidade e medidas de controle", icon: AlertTriangle },
+      { destino: "importar", label: "Importar PGR", descricao: "Traz ambientes, GHEs, riscos e EPIs para conferir e gravar", icon: FileUp },
     ],
     atalhos: {
       titulo: "Atalhos",

@@ -1,5 +1,5 @@
 import "server-only"
-import { query, queryOne } from "@/lib/server/db"
+import { getPool, query, queryOne, type Conexao } from "@/lib/server/db"
 import { HttpError } from "@/lib/server/access"
 import type { S2240Input } from "@/lib/esocial/server/s2240"
 
@@ -47,8 +47,8 @@ const deLinha = (r: any): Ghe => ({
   ativo: r.ativo,
 })
 
-export async function listarGhes(empresaId: string, somenteAtivos = false): Promise<Ghe[]> {
-  const rows = await query(
+export async function listarGhes(empresaId: string, somenteAtivos = false, db: Conexao = getPool()): Promise<Ghe[]> {
+  const { rows } = await db.query(
     `SELECT * FROM ghes WHERE empresa_id = $1 ${somenteAtivos ? "AND ativo" : ""} ORDER BY nome`,
     [empresaId]
   )
@@ -91,15 +91,17 @@ function validar(g: GheInput): string[] {
   return erros
 }
 
-export async function salvarGhe(empresaId: string, g: GheInput): Promise<Ghe> {
+/** `db`: conexão de uma transação aberta, quando o GHE é gravado junto com outros cadastros. */
+export async function salvarGhe(empresaId: string, g: GheInput, db: Conexao = getPool()): Promise<Ghe> {
   const erros = validar(g)
   if (erros.length) throw new HttpError(422, erros.join("\n"))
 
+  const queryOne = async (sql: string, params: unknown[]) => (await db.query(sql, params)).rows[0] ?? null
   const amb = await queryOne("SELECT 1 FROM ambientes_trabalho WHERE id = $1 AND empresa_id = $2", [g.ambienteId, empresaId])
   if (!amb) throw new HttpError(400, "Ambiente não encontrado nesta empresa.")
   const responsavelIds = [...new Set(g.responsavelIds ?? [])]
   if (responsavelIds.length) {
-    const ok = await queryOne<{ n: string }>(
+    const ok = await queryOne(
       "SELECT count(*) AS n FROM responsaveis_registros_ambientais WHERE empresa_id = $1 AND id = ANY($2::uuid[])",
       [empresaId, responsavelIds]
     )
@@ -109,7 +111,7 @@ export async function salvarGhe(empresaId: string, g: GheInput): Promise<Ghe> {
   // Mesmo cargo em dois GHEs ativos deixaria o lote sem saber qual usar
   const cargos = [...new Map((g.cargos ?? []).filter((c) => c?.trim()).map((c) => [chaveCargo(c), c.trim()])).values()]
   if (g.ativo && cargos.length) {
-    const outros = (await listarGhes(empresaId, true)).filter((x) => x.id !== g.id)
+    const outros = (await listarGhes(empresaId, true, db)).filter((x) => x.id !== g.id)
     const ocupado = mapaCargoGhe(outros)
     const repetidos = cargos.filter((c) => ocupado.has(chaveCargo(c))).map((c) => `${c} (${ocupado.get(chaveCargo(c))!.nome})`)
     if (repetidos.length) throw new HttpError(422, `Cargo já está em outro GHE: ${repetidos.join(", ")}.`)

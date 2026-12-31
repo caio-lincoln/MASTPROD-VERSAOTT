@@ -1,5 +1,5 @@
 import "server-only"
-import { query, queryOne } from "@/lib/server/db"
+import { getPool, query, queryOne, type Conexao } from "@/lib/server/db"
 import { HttpError } from "@/lib/server/access"
 import { CATALOGO, tipoDocumento, type Bloco, type Secao } from "@/lib/documentos/catalogo"
 import { cargosDaEmpresa, chaveCargo, listarGhes } from "@/lib/server/ghe"
@@ -67,7 +67,14 @@ export async function carregarDocumento(id: string) {
 }
 
 /** Novo rascunho: copia o texto da última versão; sem versão anterior, usa o modelo do catálogo. */
-export async function criarDocumento(userId: string, empresaId: string, tipo: string) {
+export async function criarDocumento(
+  userId: string,
+  empresaId: string,
+  tipo: string,
+  opcoes: { db?: Conexao; ajustarSecoes?: (secoes: Secao[]) => Secao[] } = {}
+): Promise<Documento | null> {
+  const db = opcoes.db ?? getPool()
+  const queryOne = async (sql: string, params: unknown[]) => (await db.query(sql, params)).rows[0] ?? null
   const t = tipoDocumento(tipo)
   if (!t || t.link) throw new HttpError(400, "Tipo de documento inválido.")
   const aberto = await queryOne("SELECT id FROM documentos_sst WHERE empresa_id = $1 AND tipo = $2 AND status = 'rascunho'", [empresaId, tipo])
@@ -77,13 +84,13 @@ export async function criarDocumento(userId: string, empresaId: string, tipo: st
   // Sugere como responsável o primeiro responsável técnico cadastrado
   const resp = anterior
     ? null
-    : await queryOne<{ nome: string; ide_oc: string | null; nr_oc: string | null; uf_oc: string | null }>(
+    : await queryOne(
         "SELECT nome, ide_oc, nr_oc, uf_oc FROM responsaveis_registros_ambientais WHERE empresa_id = $1 AND ativo AND nome NOT LIKE 'Responsável CPF%' ORDER BY nome LIMIT 1",
         [empresaId]
       )
   const conselho = (c: string | null) => (c === "1" ? "CRM" : c === "4" ? "CREA" : "Registro")
 
-  return queryOne<Documento>(
+  return queryOne(
     `INSERT INTO documentos_sst (empresa_id, tipo, titulo, versao, secoes, responsavel_nome, responsavel_registro, created_by)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8) RETURNING ${COLS}`,
     [
@@ -91,7 +98,7 @@ export async function criarDocumento(userId: string, empresaId: string, tipo: st
       tipo,
       anterior?.titulo ?? `${t.sigla.replace(/ \(.*\)$/, "")} - ${t.nome}`,
       (anterior?.versao ?? 0) + 1,
-      JSON.stringify(anterior?.secoes ?? t.secoes),
+      JSON.stringify((opcoes.ajustarSecoes ?? ((x: Secao[]) => x))(anterior?.secoes ?? t.secoes)),
       anterior?.responsavel_nome ?? resp?.nome ?? null,
       anterior?.responsavel_registro ?? (resp?.nr_oc ? `${conselho(resp.ide_oc)} ${resp.nr_oc}${resp.uf_oc ? `/${resp.uf_oc}` : ""}` : null),
       userId,
